@@ -117,11 +117,16 @@ func _draw() -> void:
 			continue
 		_draw_building(b, pal, t)
 
-	# 6. Locked Doors / Blast Walls (with solid upper barrier indicator!) & Red Switch
+	# 6. Locked Doors / Blast Walls (solid reinforced masonry overhead wall!) & Red Switch
 	for g in world.gates:
 		if not g.open:
-			draw_rect(Rect2(g.x, -260.0, g.w, float(g.y) + 260.0), Color(0.18, 0.21, 0.28, 0.88))
-			draw_rect(Rect2(g.x, -260.0, g.w, float(g.y) + 260.0), INK, false, 3.0)
+			var gx: float = float(g.x); var gw: float = float(g.w); var gy: float = float(g.y)
+			draw_rect(Rect2(gx - 8.0, -260.0, gw + 16.0, gy + 260.0), Color("283142"))
+			draw_rect(Rect2(gx - 8.0, -260.0, gw + 16.0, gy + 260.0), INK, false, 3.5)
+			var by: float = -220.0
+			while by < gy - 12.0:
+				draw_line(Vector2(gx - 6.0, by), Vector2(gx + gw + 6.0, by), Color("475569"), 2.0)
+				by += 32.0
 			_draw_gate(g, t)
 	for sw in world.switches:
 		_draw_switch(sw, t)
@@ -368,21 +373,28 @@ func _draw_enemy(e: Dictionary, t: float) -> void:
 	if float(e.hurt_timer) > 0.0:
 		body_c = Color.WHITE
 
+	# Crisp Enemy Facial Features (no blank circles!)
 	if e.kind == "slime":
 		draw_circle(p, 17.0, INK)
 		draw_circle(p, 14.0, body_c)
 		draw_circle(p + Vector2(-4, -3), 3.0, Color.WHITE)
 		draw_circle(p + Vector2(5, -3), 3.0, Color.WHITE)
+		draw_circle(p + Vector2(-4, -3), 1.3, INK)
+		draw_circle(p + Vector2(5, -3), 1.3, INK)
 	elif e.kind == "turret":
 		draw_rect(Rect2(p.x - 14, p.y - 12, 28, 34), INK)
 		draw_rect(Rect2(p.x - 11, p.y - 9, 22, 28), body_c)
-		draw_circle(p + Vector2(float(e.facing) * 12, -2), 6.0, Color("ef4444"))
+		draw_rect(Rect2(p.x + (float(e.facing) * 8 - 8), p.y - 5, 16, 6), Color("334155"))
+		draw_circle(p + Vector2(float(e.facing) * 12, -2), 5.5, Color("ef4444"))
 	else:
-		# Classic humanoid thug / robot / zombie / guard
 		draw_rect(Rect2(p.x - 11, p.y - 10, 22, 26), body_c)
 		draw_rect(Rect2(p.x - 11, p.y - 10, 22, 26), INK, false, 2.8)
+		draw_rect(Rect2(p.x - 11, p.y + 5, 22, 4), INK)
 		draw_circle(p + Vector2(0, -18), 9.5, Color("84cc16") if e.kind == "zombie" else (Color("94a3b8") if e.kind == "robot" else Color("fed7aa")))
 		draw_arc(p + Vector2(0, -18), 9.5, 0.0, TAU, 16, INK, 2.4)
+		var ef: float = float(e.facing)
+		draw_circle(p + Vector2(ef * 3.5, -19), 2.2, Color("ef4444") if e.kind == "robot" else INK)
+		draw_line(p + Vector2(ef * 1.0, -14), p + Vector2(ef * 6.0, -14), INK, 1.8)
 		var leg := sin(t * 9.0 + float(e.phase)) * 6.0
 		draw_line(p + Vector2(-5, 16), p + Vector2(-5 + leg, 24), INK, 5.0)
 		draw_line(p + Vector2(5, 16), p + Vector2(5 - leg, 24), INK, 5.0)
@@ -441,26 +453,46 @@ func _draw_boss(b: Dictionary, t: float) -> void:
 		draw_circle(bp + Vector2(-4, -28), 2.5, GOLD)
 		draw_circle(bp + Vector2(4, -28), 2.5, GOLD)
 	else:
-		# DOCTOR OCTOPUS w/ 4 Live 2-Bone IK Steel Tentacles!
+		# Doc Ock's 4 Curved Segmented 2-Bone IK Steel Tentacles w/ Snapping Tri-Claws!
 		for tt in b.tentacles:
 			var sx: float = float(b.x) + float(tt.side) * 16.0
 			var sy: float = float(b.y) - 6.0 + float(int(tt.idx) % 2) * 14.0
 			var flip: float = float(tt.side) * (1.0 if int(tt.idx) % 2 == 0 else -1.0)
 			var ik := PhysicsCore.solve_2bone_ik(sx, sy, float(tt.tx), float(tt.ty), 98.0, 96.0, flip)
-			var pts := PackedVector2Array([Vector2(sx, sy), Vector2(ik.jx, ik.jy), Vector2(ik.ex, ik.ey)])
-			draw_polyline(pts, INK, 17.0, true)
-			draw_polyline(pts, Color("64748b"), 10.0, true)
-			draw_circle(Vector2(ik.jx, ik.jy), 7.5, INK)
-			draw_circle(Vector2(ik.jx, ik.jy), 5.0, Color("10b981"))
-			draw_circle(Vector2(ik.ex, ik.ey), 9.0, INK)
-			draw_circle(Vector2(ik.ex, ik.ey), 6.5, Color("ef4444") if tt.attack else Color("e2e8f0"))
-		draw_rect(Rect2(bp.x - 20, bp.y - 18, 40, 46), Color.WHITE if flash else Color("15803d"))
-		draw_rect(Rect2(bp.x - 20, bp.y - 18, 40, 46), INK, false, 3.5)
+			var p0 := Vector2(sx, sy)
+			var p1 := Vector2(ik.jx, ik.jy)
+			var p2 := Vector2(ik.ex, ik.ey)
+			# Smooth quadratic curve segments for organic menacing metal tentacles
+			var curve := PackedVector2Array()
+			for step_i in 13:
+				var u: float = float(step_i) / 12.0
+				var q: Vector2 = p0.lerp(p1, u).lerp(p1.lerp(p2, u), u)
+				curve.append(q)
+			draw_polyline(curve, INK, 16.0, true)
+			draw_polyline(curve, Color("64748b"), 9.5, true)
+			# Metallic ring segments along tentacle
+			for seg_i in range(1, 12, 2):
+				draw_circle(curve[seg_i], 5.2, Color("94a3b8"))
+				draw_arc(curve[seg_i], 5.2, 0.0, TAU, 10, INK, 1.5)
+			# Tri-claw pincer jaws pointing along tentacle end tangent!
+			var tangent := (p2 - curve[10]).normalized()
+			var perp := Vector2(-tangent.y, tangent.x)
+			var claw_c: Color = Color("ef4444") if tt.attack else Color("cbd5e1")
+			var jaw_l := PackedVector2Array([p2 + perp * 4.0, p2 + tangent * 18.0 + perp * 11.0, p2 + tangent * 11.0 + perp * 2.0])
+			var jaw_r := PackedVector2Array([p2 - perp * 4.0, p2 + tangent * 18.0 - perp * 11.0, p2 + tangent * 11.0 - perp * 2.0])
+			draw_colored_polygon(jaw_l, claw_c); draw_polyline(jaw_l, INK, 2.0)
+			draw_colored_polygon(jaw_r, claw_c); draw_polyline(jaw_r, INK, 2.0)
+			draw_circle(p2, 6.0, INK); draw_circle(p2, 3.8, Color("10b981"))
+		# Trench coat + harness + bowl cut + green goggles
+		draw_colored_polygon(PackedVector2Array([bp + Vector2(-22, -20), bp + Vector2(22, -20), bp + Vector2(28, 30), bp + Vector2(-28, 30)]), Color.WHITE if flash else Color("065f46"))
+		draw_polyline(PackedVector2Array([bp + Vector2(-22, -20), bp + Vector2(22, -20), bp + Vector2(28, 30), bp + Vector2(-28, 30), bp + Vector2(-22, -20)]), INK, 3.2)
 		draw_rect(Rect2(bp.x - 16, bp.y + 4, 32, 10), GOLD)
-		draw_circle(bp + Vector2(0, -30), 14.0, Color("fed7aa"))
-		draw_arc(bp + Vector2(0, -30), 14.0, 0.0, TAU, 16, INK, 2.8)
-		draw_circle(bp + Vector2(-5.5, -28), 4.5, Color("22c55e"))
-		draw_circle(bp + Vector2(5.5, -28), 4.5, Color("22c55e"))
+		draw_circle(bp + Vector2(0, -2), 7.0, Color("ef4444"))
+		draw_circle(bp + Vector2(0, -32), 14.0, Color("fed7aa"))
+		draw_arc(bp + Vector2(0, -32), 14.0, 0.0, TAU, 16, INK, 2.8)
+		draw_arc(bp + Vector2(0, -34), 14.5, PI, TAU, 16, Color("3f2e22"), 9.0)
+		draw_circle(bp + Vector2(-5.5, -29), 4.8, INK); draw_circle(bp + Vector2(-5.5, -29), 3.4, Color("22c55e"))
+		draw_circle(bp + Vector2(5.5, -29), 4.8, INK); draw_circle(bp + Vector2(5.5, -29), 3.4, Color("22c55e"))
 
 	if float(b.webbed) > 0.0:
 		draw_line(bp + Vector2(-24, -18), bp + Vector2(24, 24), Color.WHITE, 3.2)
@@ -549,12 +581,18 @@ func _draw_spiderman(p: Dictionary, t: float) -> void:
 	_draw_ik_limb(rot, hip, r_foot, 11.0, 11.0, -f, BLUE, CRIMSON, 5.4)
 	_draw_ik_limb(rot, sh, r_hand, 9.5, 9.5, f, BLUE, CRIMSON, 4.8)
 
-	var head: Vector2 = rot.call(sh + Vector2(f * 1.5, -9.5))
-	draw_circle(head, 10.0, INK)
-	draw_circle(head, 8.2, CRIMSON)
-	var eye_c: Vector2 = rot.call(sh + Vector2(f * 5.2, -10.5))
-	draw_circle(eye_c, 3.6, INK)
-	draw_circle(eye_c, 2.6, Color.WHITE)
+	# Classic Spider-Man heroic comic head + crisp slanted almond white lens eye!
+	var head: Vector2 = rot.call(sh + Vector2(f * 1.5, -11.0))
+	draw_circle(head, 11.0, INK)
+	draw_circle(head, 9.0, CRIMSON)
+	var eye_p := PackedVector2Array([
+		rot.call(sh + Vector2(f * 1.8, -9.8)),
+		rot.call(sh + Vector2(f * 6.8, -15.0)),
+		rot.call(sh + Vector2(f * 8.6, -12.2)),
+		rot.call(sh + Vector2(f * 5.8, -8.5)),
+	])
+	draw_colored_polygon(eye_p, Color.WHITE)
+	draw_polyline(PackedVector2Array([eye_p[0], eye_p[1], eye_p[2], eye_p[3], eye_p[0]]), INK, 1.8)
 
 func _draw_ik_limb(rot: Callable, origin: Vector2, target: Vector2, l1: float, l2: float, flip: float, c_up: Color, c_low: Color, width: float) -> void:
 	var ik := PhysicsCore.solve_2bone_ik(origin.x, origin.y, target.x, target.y, l1, l2, flip)

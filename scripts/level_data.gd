@@ -82,7 +82,7 @@ static func build_stage(idx: int) -> Dictionary:
 		# STAGE 1: POWER STATION — Street -> Plant -> Key -> Locked Door -> Red Switch -> ELECTRO!
 		buildings.append(_b(0, floor_y, 1300, 320, "brick"))
 		buildings.append(_b(1450, floor_y, 1320, 320, "power"))
-		buildings.append(_b(2770, floor_y, 920, 320, "power")) # Electro arena
+		buildings.append(_b(2770, floor_y, 1280, 320, "power")) # Electro arena (extends past screen edge!)
 		# Climbable walls & elevated catwalks
 		buildings.append(_b(460, 450, 210, 24, "girder", true))
 		buildings.append(_b(840, 380, 190, 24, "girder", true))
@@ -105,7 +105,7 @@ static func build_stage(idx: int) -> Dictionary:
 		]
 		pickups = [
 			_pickup("web", 565, 422, "WEB +10"),
-			_pickup("health", 930, 350, "HP"),
+			_pickup("health", 1000, 350, "HP"),
 			_pickup("web", 1880, 410, "WEB +10"),
 			_pickup("key", 2590, floor_y - 24, "KEY"),
 		]
@@ -121,7 +121,7 @@ static func build_stage(idx: int) -> Dictionary:
 		buildings.append(_b(950, floor_y, 560, 320, "toxic"))
 		buildings.append(_b(1700, floor_y, 520, 320, "toxic"))
 		buildings.append(_b(2380, floor_y, 440, 320, "toxic"))
-		buildings.append(_b(2820, floor_y, 900, 320, "toxic")) # Sandman arena
+		buildings.append(_b(2820, floor_y, 1300, 320, "toxic")) # Sandman arena
 		# Acid pits between islands
 		hazards = [
 			{"kind": "acid", "x": 760.0, "y": floor_y + 18.0, "w": 190.0, "h": 60.0},
@@ -156,7 +156,7 @@ static func build_stage(idx: int) -> Dictionary:
 	elif idx == 2:
 		# STAGE 3: HOUSE OF ILLUSION — Left Goggles -> Pitch-Dark Room -> Zombies/Slime -> MYSTERIO (3 Clones)!
 		buildings.append(_b(0, floor_y, 2750, 320, "illusion"))
-		buildings.append(_b(2750, floor_y, 920, 320, "illusion"))
+		buildings.append(_b(2750, floor_y, 1320, 320, "illusion"))
 		buildings.append(_b(110, 460, 180, 24, "girder", true)) # Goggles alcove left!
 		buildings.append(_b(620, 430, 190, 24, "girder", true))
 		buildings.append(_b(1180, 440, 200, 24, "girder", true))
@@ -187,7 +187,7 @@ static func build_stage(idx: int) -> Dictionary:
 
 	elif idx == 3:
 		# STAGE 4: HIGH-RISE ROOFTOPS — Windy Gaps -> Thugs -> VULTURE Swoop Fight!
-		var roofs := [[0.0, 540.0, 520.0], [720.0, 470.0, 420.0], [1340.0, 520.0, 460.0], [2000.0, 440.0, 420.0], [2620.0, 540.0, 1060.0]]
+		var roofs := [[0.0, 540.0, 520.0], [720.0, 470.0, 420.0], [1340.0, 520.0, 460.0], [2000.0, 440.0, 420.0], [2620.0, 540.0, 1460.0]]
 		for rf in roofs:
 			buildings.append(_b(rf[0], rf[1], rf[2], 500.0, "rooftop"))
 		buildings.append(_b(840, 320, 160, 22, "girder", true))
@@ -216,7 +216,7 @@ static func build_stage(idx: int) -> Dictionary:
 		buildings.append(_b(920, floor_y - 30, 520, 350, "forest"))
 		buildings.append(_b(1660, floor_y, 480, 320, "castle"))
 		buildings.append(_b(2360, floor_y, 380, 320, "castle"))
-		buildings.append(_b(2740, floor_y, 960, 320, "castle"))
+		buildings.append(_b(2740, floor_y, 1360, 320, "castle"))
 		hazards = [
 			{"kind": "spikes", "x": 700.0, "y": floor_y + 18.0, "w": 220.0, "h": 50.0},
 			{"kind": "spikes", "x": 1440.0, "y": floor_y + 18.0, "w": 220.0, "h": 50.0},
@@ -248,8 +248,8 @@ static func build_stage(idx: int) -> Dictionary:
 	else:
 		# STAGE 6: DOC OCK'S FORTRESS — Medieval Stone Castle -> Guards -> Final Boss DOCTOR OCTOPUS!
 		buildings.append(_b(0, floor_y, 2680, 320, "castle"))
-		buildings.append(_b(2680, floor_y, 1080, 320, "castle"))
-		buildings.append(_b(2680, 120, 90, 220, "castle")) # Castle archway wall
+		buildings.append(_b(2680, floor_y, 1480, 320, "castle"))
+		buildings.append(_b(2680, -280, 90, 620, "castle")) # Solid castle archway wall from ceiling!
 		buildings.append(_b(420, 450, 180, 24, "girder", true))
 		buildings.append(_b(940, 420, 180, 24, "girder", true))
 		buildings.append(_b(1500, 440, 180, 24, "girder", true))

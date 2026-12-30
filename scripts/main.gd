@@ -185,7 +185,7 @@ func _build_ui() -> void:
 	ui_root.add_child(menu_panel)
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(520, 0)
-	card.add_theme_stylebox_override("panel", _style_box(Color(PAPER.r, PAPER.g, PAPER.b, 0.96), INK, 4, 12))
+	card.add_theme_stylebox_override("panel", _style_box(Color(PAPER.r, PAPER.g, PAPER.b, 0.86), INK, 4, 12))
 	menu_panel.add_child(card)
 	var mv := VBoxContainer.new(); mv.add_theme_constant_override("separation", 8); card.add_child(mv)
 	var badge := Label.new()
@@ -608,7 +608,7 @@ func _attach_swing(wx: float, wy: float, explicit: bool) -> void:
 	if a.is_empty(): return
 	var d := Vector2(float(a.x) - float(player.x), float(a.y) - float(player.y)).length()
 	player.web_attached = true; player.web_ax = a.x; player.web_ay = a.y
-	player.web_length = clampf(d * 0.96, 85.0, 480.0); player.web_was_taut = false; player.wall_side = 0
+	player.web_length = clampf(d * 0.88, 82.0, 420.0); player.web_was_taut = false; player.wall_side = 0
 	var hand := PhysicsCore.get_shooting_hand_offset(player)
 	player.web_rope.init_straight(float(a.x), float(a.y), float(player.x) + hand.x, float(player.y) + hand.y, player.web_length)
 	sound.play("thwip", randf_range(0.95, 1.09))

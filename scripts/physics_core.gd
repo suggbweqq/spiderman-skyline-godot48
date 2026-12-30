@@ -549,11 +549,11 @@ static func step_player(player: Dictionary, input: Vector2, buildings: Array, tu
 	player.kinetic_e = 0.5 * PLAYER_MASS * float(player.speed_ms) * float(player.speed_ms)
 	player.potential_e = PLAYER_MASS * g_ms * float(player.altitude_m)
 
-	# Dynamic body tilt & flip spin
+	# Dynamic heroic body tilt & flip spin (keeps swinging upright & sleek, never awkwardly upside-down!)
 	if player.web_attached and player.web_taut:
-		var target_ang := clampf(atan2(player.vy, player.vx) * 0.16, -0.9, 0.9)
-		player.body_angle += (target_ang - float(player.body_angle)) * minf(1.0, dt * 12.0)
-		player.flip_spin *= 0.88
+		var target_ang := clampf(float(player.web_angle_deg) * -0.011, -0.58, 0.58)
+		player.body_angle += (target_ang - float(player.body_angle)) * minf(1.0, dt * 14.0)
+		player.flip_spin *= 0.84
 	elif player.grounded or player.wall_side != 0:
 		player.body_angle *= 0.8
 		player.flip_spin = 0.0
