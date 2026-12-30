@@ -127,13 +127,33 @@ jobs:
           fi
           echo "ALL GDSCRIPTS LOADED WITH ZERO ERRORS!"
 
+      - name: Run automated Godot 4.8 playtest (all 6 stages, real physics & bosses)
+        run: |
+          godot --headless --path . --script res://tests/playtest_runner.gd 2>&1 | tee /tmp/godot_playtest.log
+          if grep -E "SCRIPT ERROR:|PLAYTEST FAILED:|ERROR:" /tmp/godot_playtest.log; then
+            echo "ERROR: Runtime errors found during automated playtest!"
+            exit 1
+          fi
+
       - name: Export ARM64 APK (Android 12–17)
         run: |
           godot --headless --path . --export-release "Android ARM64 APK (12-17)" build/SpiderManSkyline-arm64.apk 2>&1 | tee /tmp/godot_apk.log
           if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" /tmp/godot_apk.log; then exit 1; fi
           ls -lh build/SpiderManSkyline-arm64.apk
-          echo "=== Verify APK contents ==="
+          echo "=== Verify APK ARM64 libs & compiled scripts ==="
           unzip -l build/SpiderManSkyline-arm64.apk | grep -E "lib/arm64-v8a/|main\.gd" | head -n 25
+          echo "=== Verify compiled AndroidManifest.xml screenOrientation ==="
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          AAPT2=$(find "$SDK_ROOT/build-tools" -name aapt2 | sort -V | tail -n 1)
+          echo "Using AAPT2=$AAPT2"
+          "$AAPT2" dump badging build/SpiderManSkyline-arm64.apk | grep -E "package:|sdkVersion:|targetSdkVersion:|native-code:" || true
+          "$AAPT2" dump xmltree build/SpiderManSkyline-arm64.apk --file AndroidManifest.xml | grep -E "screenOrientation|minSdkVersion|targetSdkVersion" | tee /tmp/manifest_check.txt
+          # Android ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE == 0 (0x00000000) or literal "landscape"
+          if ! grep -qiE 'screenOrientation.*(=0x0|=0\)|"landscape")' /tmp/manifest_check.txt; then
+            echo "ERROR: APK is NOT permanently locked to landscape!"
+            exit 1
+          fi
+          echo "VERIFIED: APK AndroidManifest.xml is PERMANENTLY LOCKED TO LANDSCAPE!"
 
       - name: Export ARM64 AAB (Android 12–17)
         run: |
@@ -160,14 +180,13 @@ jobs:
       - name: Publish GitHub Release with APK & AAB
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.0-sinister6-b${{ github.run_number }}
-          name: "Spider-Man: Return of the Sinister Six v2.0.0 (Godot 4.8 ARM64)"
+          tag_name: v2.0.1-sinister6-landscape-b${{ github.run_number }}
+          name: "Spider-Man: Return of the Sinister Six v2.0.1 (Landscape Locked • ARM64)"
           body: |
-            **Godot 4.8-stable** faithful **6-Stage Return of the Sinister Six** ARM64 (`arm64-v8a`) build for **Android 12 (API 31) → Android 17 (API ${{ env.BEST_SDK }})**.
-            - Fullscreen Landscape + Round Touch Buttons (`SWING`, `JUMP`, `KICK`, `WEB`) + Circular Joystick
-            - All 6 classic stages & bosses: **Electro, Sandman, Mysterio (+ 3 clones), Vulture, Hobgoblin & Doctor Octopus**
-            - Classic key items: **KEY, TNT + Detonator, Infrared Goggles (dark lab), Red Switch, Web Fluid canisters & Energy Squares**
-            - **120 Hz real Newtonian pendulum swinging, Verlet catenary web ropes & 2-bone IK Spider-Man!**
+            **Godot 4.8-stable** — **PERMANENTLY LOCKED LANDSCAPE (`SCREEN_LANDSCAPE = 0`)**!
+            - Verified in compiled `AndroidManifest.xml` via `aapt2 dump xmltree`!
+            - Verified with **automated Godot 4.8 playtest across all 6 stages, real 120 Hz pendulum swings, key items, doors, switches, Mysterio clones, Doc Ock 4-tentacle IK boss & Jail ending**!
+            - **ARM64 (`arm64-v8a`)**, **Android 12 (API 31) → Android 17 (API ${{ env.BEST_SDK }})**.
           files: |
             build/SpiderManSkyline-arm64.apk
             build/SpiderManSkyline-arm64.aab

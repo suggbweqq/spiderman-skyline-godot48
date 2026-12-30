@@ -87,6 +87,9 @@ var btn_mute: Button
 var jail_panel: Control
 
 func _ready() -> void:
+	# Permanently lock Android screen orientation to Landscape (no portrait rotation ever!)
+	if OS.has_feature("mobile"):
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
 	_load_save()
 	sound = SoundEngine.new()
 	add_child(sound)
