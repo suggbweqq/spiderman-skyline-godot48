@@ -137,8 +137,11 @@ jobs:
 
       - name: Export ARM64 AAB (Android 12–17)
         run: |
-          # Clean dataLib staging created by APK build so AAB packs fresh assets cleanly
-          rm -rf android/build/dataLib android/build/build/outputs/bundle
+          # Re-extract pristine android_source.zip so AAB Gradle build has clean dataLib module
+          rm -rf android/build
+          mkdir -p android/build
+          unzip -q "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/android_source.zip" -d android/build
+          echo "${GODOT_TEMPLATE_DIR}" > android/.build_version
           godot --headless --path . --export-release "Android ARM64 AAB (12-17)" build/SpiderManSkyline-arm64.aab 2>&1 | tee /tmp/godot_aab.log
           if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" /tmp/godot_aab.log; then exit 1; fi
           ls -lh build/SpiderManSkyline-arm64.aab
