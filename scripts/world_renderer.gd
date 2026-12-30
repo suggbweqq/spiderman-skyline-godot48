@@ -521,11 +521,11 @@ func _draw_spiderman(p: Dictionary, t: float) -> void:
 	_draw_ik_limb(rot, hip, r_foot, 11.0, 11.0, -f, BLUE, CRIMSON, 5.4)
 	_draw_ik_limb(rot, sh, r_hand, 9.5, 9.5, f, BLUE, CRIMSON, 4.8)
 
-	var head := rot.call(sh + Vector2(f * 1.5, -9.5))
+	var head: Vector2 = rot.call(sh + Vector2(f * 1.5, -9.5))
 	draw_circle(head, 10.0, INK)
 	draw_circle(head, 8.2, CRIMSON)
 	var squint := 1.25 if p.sense_timer > 0.0 else (0.7 if p.g_force > 2.2 else 1.0)
-	var eye_c := rot.call(sh + Vector2(f * 5.2, -10.5))
+	var eye_c: Vector2 = rot.call(sh + Vector2(f * 5.2, -10.5))
 	draw_circle(eye_c, 3.6 * squint, INK)
 	draw_circle(eye_c, 2.6 * squint, Color.WHITE)
 
