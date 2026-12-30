@@ -68,8 +68,9 @@ jobs:
           echo "${GODOT_TEMPLATE_DIR}" > android/.build_version
 
           SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          # Pick highest installed platform SDK for Gradle compileSdk (prefer 37!)
-          BEST_SDK=$(ls "$SDK_ROOT/platforms/" | sed 's/android-//' | sort -n | tail -n 1)
+          # Pick highest stable numeric platform SDK (prefer 37 = Android 17!)
+          BEST_SDK=$(ls "$SDK_ROOT/platforms/" | grep -E '^android-[0-9]+$' | sed 's/android-//' | sort -n | tail -n 1)
+          if [ -z "$BEST_SDK" ]; then BEST_SDK=37; fi
           echo "BEST_SDK=$BEST_SDK"
           echo "BEST_SDK=$BEST_SDK" >> "$GITHUB_ENV"
 
@@ -104,6 +105,8 @@ jobs:
           if int(best) < 37:
               print('Adjusting target_sdk to', best)
               txt = txt.replace('gradle_build/target_sdk=\"37\"', 'gradle_build/target_sdk=\"' + best + '\"')
+          else:
+              print('Keeping target_sdk=37 (Android 17)')
           extra = (
               'keystore/debug=\"${KEYSTORE_PATH}\"\n'
               'keystore/debug_user=\"${KEY_ALIAS}\"\n'
