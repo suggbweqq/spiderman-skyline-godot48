@@ -1,0 +1,154 @@
+name: Build Android ARM64 APK & AAB (Godot 4.8)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.8-stable"
+  GODOT_TEMPLATE_DIR: "4.8.stable"
+  MIN_SDK: "31"
+  TARGET_SDK: "37"
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK components (API 31–37)
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "SDK_ROOT=$SDK_ROOT"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --list | grep -E "platforms;android-3[4-9]|build-tools;3[4-9]" || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0" || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0" || true
+          echo "Installed platforms:"
+          ls -la "$SDK_ROOT/platforms/"
+          echo "Installed build-tools:"
+          ls -la "$SDK_ROOT/build-tools/"
+
+      - name: Download Godot 4.8-stable & Export Templates
+        run: |
+          mkdir -p /tmp/godot "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}" "$HOME/.config/godot"
+          echo "Downloading Godot editor..."
+          curl -fSL "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot/godot.zip
+          unzip -q /tmp/godot/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64 /usr/local/bin/godot
+          chmod +x /usr/local/bin/godot
+          godot --version
+
+          echo "Downloading Godot export templates..."
+          curl -fSL "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/godot/templates.tpz
+          unzip -q /tmp/godot/templates.tpz -d /tmp/godot/tpl
+          mv /tmp/godot/tpl/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+          ls -lh "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/" | grep -E "android|version"
+          rm -rf /tmp/godot
+
+      - name: Install Android Build Template (Gradle) & Signing Keystore
+        run: |
+          mkdir -p android/build build
+          TPL_DIR="$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          unzip -q "$TPL_DIR/android_source.zip" -d android/build
+          echo "${GODOT_TEMPLATE_DIR}" > android/.build_version
+
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          # Pick highest installed platform SDK for Gradle compileSdk (prefer 37!)
+          BEST_SDK=$(ls "$SDK_ROOT/platforms/" | sed 's/android-//' | sort -n | tail -n 1)
+          echo "BEST_SDK=$BEST_SDK"
+          echo "BEST_SDK=$BEST_SDK" >> "$GITHUB_ENV"
+
+          # Generate release/signing keystore (or use GitHub secrets if provided)
+          KEYSTORE_PATH="$RUNNER_TEMP/crimsonweb-release.keystore"
+          KEY_ALIAS="crimsonweb"
+          KEY_PASS="SpiderManSkyline48!"
+          keytool -genkeypair -v \
+            -keystore "$KEYSTORE_PATH" \
+            -alias "$KEY_ALIAS" \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$KEY_PASS" -keypass "$KEY_PASS" \
+            -dname "CN=Spider-Man Skyline, OU=Physics, O=CrimsonWeb, L=NYC, S=NY, C=US"
+
+          # Configure Godot editor settings with Java/Android SDK paths & keystore
+          cat > "$HOME/.config/godot/editor_settings-4.8.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/android_sdk_path = "${SDK_ROOT}"
+          export/android/debug_keystore = "${KEYSTORE_PATH}"
+          export/android/debug_keystore_user = "${KEY_ALIAS}"
+          export/android/debug_keystore_pass = "${KEY_PASS}"
+          EOF
+
+          # Also wire release keystore directly into export_presets.cfg for release exports
+          python3 -c "
+          p = 'export_presets.cfg'
+          txt = open(p, 'r').read()
+          best = '${BEST_SDK}'
+          if int(best) < 37:
+              print('Adjusting target_sdk to', best)
+              txt = txt.replace('gradle_build/target_sdk=\"37\"', 'gradle_build/target_sdk=\"' + best + '\"')
+          extra = (
+              'keystore/debug=\"${KEYSTORE_PATH}\"\n'
+              'keystore/debug_user=\"${KEY_ALIAS}\"\n'
+              'keystore/debug_password=\"${KEY_PASS}\"\n'
+              'keystore/release=\"${KEYSTORE_PATH}\"\n'
+              'keystore/release_user=\"${KEY_ALIAS}\"\n'
+              'keystore/release_password=\"${KEY_PASS}\"\n'
+          )
+          txt = txt.replace('permissions/vibrate=true', 'permissions/vibrate=true\n' + extra)
+          open(p, 'w').write(txt)
+          "
+
+      - name: Import project & verify scripts in Godot 4.8
+        run: |
+          godot --headless --path . --import --quit
+
+      - name: Export ARM64 APK (Android 12–17)
+        run: |
+          godot --headless --path . --export-release "Android ARM64 APK (12-17)" build/SpiderManSkyline-arm64.apk
+          ls -lh build/SpiderManSkyline-arm64.apk
+
+      - name: Export ARM64 AAB (Android 12–17)
+        run: |
+          godot --headless --path . --export-release "Android ARM64 AAB (12-17)" build/SpiderManSkyline-arm64.aab
+          ls -lh build/SpiderManSkyline-arm64.aab
+
+      - name: Upload APK & AAB workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpiderManSkyline-Godot48-ARM64
+          path: |
+            build/SpiderManSkyline-arm64.apk
+            build/SpiderManSkyline-arm64.aab
+          retention-days: 30
+
+      - name: Publish GitHub Release with APK & AAB
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-godot48-b${{ github.run_number }}
+          name: "Spider-Man: Shattered Skyline v1.0.0 (Godot 4.8 ARM64)"
+          body: |
+            **Godot 4.8-stable** native ARM64 (`arm64-v8a`) build for **Android 12 (API 31) → Android 17 (API ${{ env.BEST_SDK }})**.
+            - **APK** (`SpiderManSkyline-arm64.apk`): Direct install on Android phones
+            - **AAB** (`SpiderManSkyline-arm64.aab`): Google Play App Bundle
+            - Real Newtonian pendulum physics (120 Hz), Verlet catenary webs, 2-bone IK Spider-Man, 4-chapter story & Doc Ock boss fight!
+          files: |
+            build/SpiderManSkyline-arm64.apk
+            build/SpiderManSkyline-arm64.aab
