@@ -1,293 +1,339 @@
 class_name LevelData
 extends RefCounted
 
-## Full 4-chapter story scripts, hand-crafted Manhattan levels, and Free Swing Lab chunk generator.
+## Faithful 6-Stage Remake of Spider-Man: Return of the Sinister Six (NES, 1992)
+## Supercharged with 120 Hz Real Newtonian Pendulum Swinging, Wall-Crawling & IK Combat!
+## Stage 1: Power Station (KEY -> Door -> Red Switch -> ELECTRO)
+## Stage 2: Toxic Waste Dump (TNT + DETONATOR -> Wall Blast -> SANDMAN)
+## Stage 3: House of Illusion (INFRARED GOGGLES -> Dark Room -> MYSTERIO + 3 Clones)
+## Stage 4: High-Rise Rooftops (Crosswind Swings -> VULTURE)
+## Stage 5: Forest & Cave Lair (Swinging Ravines -> HOBGOBLIN w/ Glider & Pumpkin Bombs)
+## Stage 6: Doc Ock's Fortress (Medieval Castle -> DOCTOR OCTOPUS w/ 4 IK Tentacles)
 
-const CHAPTER_META := [
-	{"id": 0, "code": "CH 1", "short": "THWIP!", "title": "THWIP!", "location": "MIDTOWN MANHATTAN • DUSK", "tod": "dusk", "wind_ms": 0.0, "objective": "Reach 3 emergency beacons & rescue the window washer"},
-	{"id": 1, "code": "CH 2", "short": "STEEL", "title": "FALLING STEEL", "location": "DOWNTOWN CONSTRUCTION • SUNSET", "tod": "sunset", "wind_ms": 2.0, "objective": "Rescue 3 civilians & disable 4 Oscorp drones"},
-	{"id": 2, "code": "CH 3", "short": "STORM", "title": "RED ALERT", "location": "OSCORP SPIRE • MIDNIGHT STORM", "tod": "storm", "wind_ms": -6.0, "objective": "Web-seal 4 arcing transformers & climb the Spire"},
-	{"id": 3, "code": "CH 4", "short": "OCK", "title": "HEAVY IS THE HEAD", "location": "OSCORP FUSION CORE • DAWN", "tod": "dawn", "wind_ms": 1.0, "objective": "Web-tie Doc Ock's tentacles & slam his fusion core!"},
+const STAGE_META := [
+	{"id": 0, "code": "STAGE 1", "boss_name": "ELECTRO", "title": "POWER STATION", "theme": "power", "wind_ms": 0.0, "intro": "Dr. Octopus united the Sinister Six! Grab the KEY, hit the red switch, and stop ELECTRO!"},
+	{"id": 1, "code": "STAGE 2", "boss_name": "SANDMAN", "title": "TOXIC WASTE DUMP", "theme": "toxic", "wind_ms": 0.0, "intro": "Swing over acid pits! Collect TNT + DETONATOR to blast the wall and beat SANDMAN with punches!"},
+	{"id": 2, "code": "STAGE 3", "boss_name": "MYSTERIO", "title": "HOUSE OF ILLUSION", "theme": "illusion", "wind_ms": 0.0, "intro": "Grab the INFRARED GOGGLES to see through the dark lab! Shatter 3 fake MYSTERIO clones!"},
+	{"id": 3, "code": "STAGE 4", "boss_name": "VULTURE", "title": "HIGH-RISE ROOFTOPS", "theme": "rooftop", "wind_ms": -4.5, "intro": "Strong rooftop winds! Swing between towers and counter VULTURE's swoops with Jump-Kicks!"},
+	{"id": 4, "code": "STAGE 5", "boss_name": "HOBGOBLIN", "title": "FOREST & CAVE LAIR", "theme": "forest", "wind_ms": 1.5, "intro": "Swing through the moonlit forest into the cave! Dodge HOBGOBLIN's pumpkin bombs!"},
+	{"id": 5, "code": "STAGE 6", "boss_name": "DOC OCK", "title": "DOC OCK'S FORTRESS", "theme": "castle", "wind_ms": 0.0, "intro": "Final showdown in the fortress! Slip past DOC OCK's 4 steel tentacles and finish the Sinister Six!"},
 ]
 
-const INTRO_CUTSCENES := [
-	[
-		{"scene": "midtown_blackout", "speaker": "PETER PARKER", "sfx": "BZzzT!", "text": "Whoa—every block from Times Square to the Bugle just went dark. Aunt May, are you okay? That wasn't a normal blackout."},
-		{"scene": "mask_on", "speaker": "SPIDER-MAN", "sfx": "THWIP!", "text": "Oscorp's fusion relay is glowing red over Midtown. Time to test the new high-tensile web formula. Feel the pendulum… trust the arc!"},
-		{"scene": "swing_launch", "speaker": "SPIDER-MAN", "sfx": "WHOOOSH!", "text": "First stop: three emergency signal beacons across Midtown—and somebody's dangling off a crane up ahead! Let's fly."},
-	],
-	[
-		{"scene": "crane_snap", "speaker": "J. JONAH JAMESON", "sfx": "CRAAACK!", "text": "BREAKING NEWS! Cranes are collapsing downtown and that wall-crawling MENACE is probably swinging right through the cables!"},
-		{"scene": "ock_shadow", "speaker": "DOCTOR OCTOPUS", "sfx": "CLANK!", "text": "The city ignores my genius… until gravity itself bends to MY calculations. Run, little drones. Clear the skyline!"},
-		{"scene": "spidey_dive", "speaker": "SPIDER-MAN", "sfx": "THWIP-ZIP!", "text": "Four steel arms and a grudge against Midtown? Yep, definitely Otto. I'll catch the falling crews, web the drones, and swing to the Bridge!"},
-	],
-	[
-		{"scene": "storm_city", "speaker": "MARY JANE", "sfx": "KRAA-KOOM!", "text": "Peter! The thunderstorm's hitting 40 mph gusts! Power transformers all along the Oscorp Spire are arcing right into the street!"},
-		{"scene": "wall_climb", "speaker": "SPIDER-MAN", "sfx": "ZZZAP!", "text": "These winds are pulling my swings sideways—gotta pump harder and keep my arcs tight. Web-seal all four transformers, then climb the Spire!"},
-	],
-	[
-		{"scene": "ock_reveal", "speaker": "DOCTOR OCTOPUS", "sfx": "SHING!", "text": "You climbed through a hurricane for this, Spider-Man? Look at the sunrise—the power of the sun, right in the palm of my hand!"},
-		{"scene": "spidey_stance", "speaker": "SPIDER-MAN", "sfx": "TING!", "text": "Otto, your inhibitor chip is fried—the core's ripping the skyline apart! I'll web-tie your arms, grab your debris, and wake you up!"},
-	],
-]
-
-const OUTRO_CUTSCENES := [
-	[
-		{"scene": "ock_shadow", "speaker": "RADIO • DISPATCH", "sfx": "KSHHH!", "text": "All units—four metallic limbs just shattered the 60th floor of Oscorp Tower! Construction cranes are snapping downtown!"},
-		{"scene": "spidey_perch", "speaker": "SPIDER-MAN", "sfx": "THWIP!", "text": "Not even time to grab a slice of pizza. Hang tight, downtown—your friendly neighborhood pendulum physicist is incoming!"},
-	],
-	[
-		{"scene": "bridge_clash", "speaker": "DOCTOR OCTOPUS", "sfx": "CRASH!", "text": "Impressive reflexes, insect! Meet me at the Spire when the lightning strikes—if you can still climb!"},
-		{"scene": "storm_city", "speaker": "SPIDER-MAN", "sfx": "KRAA-KOOM!", "text": "Good news: everyone's safe on solid concrete. Bad news: the sky just turned midnight-black and he's overloading the grid!"},
-	],
-	[
-		{"scene": "spire_top", "speaker": "SPIDER-MAN", "sfx": "SNAP!", "text": "All four transformers insulated! Wait… the whole roof is vibrating. Here we go—Otto's right up there!"},
-	],
-	[
-		{"scene": "dawn_rescue", "speaker": "OTTO OCTAVIUS", "sfx": "PING!", "text": "Peter…? What have I done… The core… pull the breaker—before it takes the city with it!"},
-		{"scene": "dawn_swing", "speaker": "SPIDER-MAN", "sfx": "THWIP!", "text": "Gotcha, Doc. I won't let you fall. Hold on—New York's waking up, and the skyline's still standing."},
-		{"scene": "epilogue_perch", "speaker": "SPIDER-MAN", "sfx": "FIN.", "text": "With great momentum comes great responsibility. Free Swing Lab unlocked—now go break some physics records!"},
-	],
-]
-
-const STYLES := ["brick", "glass", "artdeco", "steel", "oscorp"]
-
-static func _make_building(x: float, top_y: float, w: float, street_y: float, style: String, extra: Dictionary = {}) -> Dictionary:
-	var b := {
-		"x": x, "y": top_y, "w": w, "h": street_y - top_y + 80.0,
-		"style": style, "solid": true, "seed": int(absf(x * 13.7 + top_y * 3.1)),
+static func _b(x: float, y: float, w: float, h: float, style: String, plat: bool = false) -> Dictionary:
+	return {
+		"x": x, "y": y, "w": w, "h": h, "style": style, "solid": true,
+		"seed": int(absf(x * 13.7 + y * 3.1)), "is_platform": plat, "is_perch": plat,
 		"has_water_tower": false, "has_spire": false, "billboard": "",
-		"is_platform": false, "is_perch": false,
 	}
-	for k in extra.keys():
-		b[k] = extra[k]
-	return b
 
-static func _make_anchor(x: float, y: float) -> Dictionary:
+static func _a(x: float, y: float) -> Dictionary:
 	return {"x": x, "y": y, "type": "crane"}
 
-static func build_chapter(idx: int) -> Dictionary:
-	var street_y := 920.0
+static func _e(kind: String, x: float, y: float, min_x: float, max_x: float) -> Dictionary:
+	var hp: int = 2
+	if kind == "robot": hp = 3
+	elif kind == "zombie": hp = 3
+	elif kind == "turret": hp = 2
+	elif kind == "slime": hp = 2
+	elif kind == "guard": hp = 3
+	return {
+		"kind": kind, "x": x, "y": y, "base_x": x, "base_y": y,
+		"min_x": min_x, "max_x": max_x, "vx": 75.0, "hp": hp, "max_hp": hp,
+		"facing": -1, "alive": true, "webbed": 0.0, "hurt_timer": 0.0,
+		"fire_timer": randf_range(1.2, 2.3), "phase": randf() * TAU,
+	}
+
+static func _pickup(kind: String, x: float, y: float, label: String = "") -> Dictionary:
+	return {"kind": kind, "x": x, "y": y, "label": label, "taken": false, "phase": randf() * TAU}
+
+static func _boss_base(kind: String, x: float, y: float, hp: int, arena_min: float, arena_max: float, floor_y: float) -> Dictionary:
+	var b := {
+		"kind": kind, "x": x, "y": y, "base_y": y, "vx": 0.0, "vy": 0.0,
+		"hp": hp, "max_hp": hp, "arena_min": arena_min, "arena_max": arena_max,
+		"floor_y": floor_y, "active": false, "defeated": false,
+		"facing": -1, "timer": 1.6, "hurt_timer": 0.0, "webbed": 0.0, "phase": 0.0,
+		"shielded": (kind == "electro"), "clones_left": (3 if kind == "mysterio" else 0),
+		"state": "idle", "tentacles": [],
+	}
+	if kind == "doc_ock":
+		b.tentacles = [
+			{"side": -1, "idx": 0, "tx": x - 110.0, "ty": floor_y, "phase": 0.0, "attack": false},
+			{"side": -1, "idx": 1, "tx": x - 80.0, "ty": y - 60.0, "phase": 1.6, "attack": false},
+			{"side": 1, "idx": 2, "tx": x + 110.0, "ty": floor_y, "phase": 3.1, "attack": false},
+			{"side": 1, "idx": 3, "tx": x + 80.0, "ty": y - 60.0, "phase": 4.5, "attack": false},
+		]
+	return b
+
+static func build_stage(idx: int) -> Dictionary:
+	var floor_y := 620.0
 	var buildings: Array = []
 	var anchors: Array = []
-	var beacons: Array = []
-	var rescues: Array = []
-	var drones: Array = []
-	var transformers: Array = []
-	var radio: Array = []
+	var enemies: Array = []
+	var pickups: Array = []
+	var hazards: Array = []
+	var gates: Array = []
+	var switches: Array = []
+	var dark_zone := {}
+	var boss := {}
+	var world_max_x := 3600.0
+	var boss_trigger_x := 2780.0
 
 	if idx == 0:
-		var layout := [
-			[0.0, 560.0, 260.0, "brick", {"has_water_tower": true}],
-			[430.0, 480.0, 170.0, "glass", {}],
-			[770.0, 580.0, 210.0, "artdeco", {"billboard": "BUGLE"}],
-			[1160.0, 400.0, 185.0, "glass", {"has_spire": true}],
-			[1530.0, 520.0, 220.0, "brick", {"has_water_tower": true}],
-			[1940.0, 340.0, 190.0, "artdeco", {"has_spire": true}],
-			[2340.0, 500.0, 240.0, "glass", {"billboard": "OSCORP"}],
-			[2780.0, 370.0, 180.0, "steel", {"has_spire": true}],
-			[3170.0, 470.0, 230.0, "brick", {"has_water_tower": true}],
-			[3600.0, 320.0, 260.0, "oscorp", {"has_spire": true}],
-			[4060.0, 460.0, 280.0, "artdeco", {"billboard": "MIDTOWN"}],
+		# STAGE 1: POWER STATION — Street -> Plant -> Key -> Locked Door -> Red Switch -> ELECTRO!
+		buildings.append(_b(0, floor_y, 1300, 320, "brick"))
+		buildings.append(_b(1450, floor_y, 1320, 320, "power"))
+		buildings.append(_b(2770, floor_y, 920, 320, "power")) # Electro arena
+		# Climbable walls & elevated catwalks
+		buildings.append(_b(460, 450, 210, 24, "girder", true))
+		buildings.append(_b(840, 380, 190, 24, "girder", true))
+		buildings.append(_b(1140, 420, 120, 200, "brick")) # climbable wall!
+		buildings.append(_b(1760, 440, 240, 24, "girder", true))
+		buildings.append(_b(2180, 370, 210, 24, "girder", true))
+		buildings.append(_b(3020, 450, 160, 24, "girder", true))
+		buildings.append(_b(3340, 450, 160, 24, "girder", true))
+		# Overhead crane anchors for real pendulum swinging!
+		for ax in [350.0, 740.0, 1080.0, 1375.0, 1680.0, 2060.0, 2480.0, 2940.0, 3240.0, 3500.0]:
+			anchors.append(_a(ax, 190.0))
+		enemies = [
+			_e("thug", 560, floor_y - 22, 340, 740),
+			_e("turret", 920, 358, 920, 920),
+			_e("thug", 1040, floor_y - 22, 860, 1120),
+			_e("thug", 1640, floor_y - 22, 1480, 1840),
+			_e("turret", 1880, 418, 1880, 1880),
+			_e("thug", 2290, floor_y - 22, 2050, 2500),
+			_e("thug", 2580, floor_y - 22, 2420, 2660),
 		]
-		for row in layout:
-			buildings.append(_make_building(row[0], row[1], row[2], street_y, row[3], row[4]))
-		for ax in [[340.0, 250.0], [675.0, 210.0], [1060.0, 180.0], [1440.0, 230.0], [1830.0, 150.0], [2230.0, 210.0], [2670.0, 190.0], [3060.0, 220.0], [3480.0, 160.0], [3940.0, 200.0]]:
-			anchors.append(_make_anchor(ax[0], ax[1]))
-		beacons = [
-			{"x": 1252.0, "y": 368.0, "collected": false, "label": "BEACON 1"},
-			{"x": 2460.0, "y": 468.0, "collected": false, "label": "BEACON 2"},
-			{"x": 3730.0, "y": 288.0, "collected": false, "label": "BEACON 3"},
+		pickups = [
+			_pickup("web", 565, 422, "WEB +10"),
+			_pickup("health", 930, 350, "HP"),
+			_pickup("web", 1880, 410, "WEB +10"),
+			_pickup("key", 2590, floor_y - 24, "KEY"),
 		]
-		rescues = [
-			{"x": 1830.0, "y": 350.0, "anchor_x": 1830.0, "anchor_y": 150.0, "saved": false, "sway_phase": 0.0}
-		]
-		radio = [
-			{"x": 320.0, "fired": false, "avatar": "MJ", "speaker": "MARY JANE", "text": "Hold SWING (or tap sky) to launch a web. Release near the bottom of the arc for APEX speed!"},
-			{"x": 1080.0, "fired": false, "avatar": "SP", "speaker": "SPIDER-MAN", "text": "Hit a wall fast to Wall-Run straight up—or climb with the joystick and JUMP off!"},
-			{"x": 1650.0, "fired": false, "avatar": "WW", "speaker": "WINDOW WASHER", "text": "Hey! My cable snapped! Swing over here, Spider-Man!"},
-			{"x": 2800.0, "fired": false, "avatar": "JJ", "speaker": "J. JONAH JAMESON", "text": "Look at that masked menace swinging over Times Square! Somebody take his picture!"},
-		]
-		return {
-			"chapter_idx": 0, "sandbox": false, "meta": CHAPTER_META[0],
-			"bounds": {"min_x": -40.0, "max_x": 4380.0, "min_y": -360.0, "street_y": street_y},
-			"spawn": Vector2(120.0, 500.0),
-			"buildings": buildings, "anchors": anchors, "beacons": beacons, "rescues": rescues,
-			"drones": drones, "transformers": transformers, "radio": radio,
-			"goal_x": 4160.0, "goal_y": 428.0, "goal_active": false, "boss": {},
-		}
+		gates = [{"x": 2720.0, "y": 430.0, "w": 36.0, "h": 190.0, "needs": "key", "open": false, "kind": "door"}]
+		switches = [{"x": 3560.0, "y": floor_y - 28.0, "hit": false, "label": "SWITCH"}]
+		boss = _boss_base("electro", 3340.0, 490.0, 60, 2820.0, 3610.0, floor_y)
+		world_max_x = 3680.0
+		boss_trigger_x = 2780.0
 
-	if idx == 1:
-		var layout := [
-			[0.0, 520.0, 240.0, "steel", {}],
-			[420.0, 440.0, 170.0, "glass", {}],
-			[790.0, 540.0, 200.0, "steel", {"billboard": "DANGER"}],
-			[1200.0, 380.0, 180.0, "brick", {"has_water_tower": true}],
-			[1590.0, 510.0, 210.0, "steel", {}],
-			[2010.0, 330.0, 180.0, "glass", {"has_spire": true}],
-			[2400.0, 490.0, 240.0, "artdeco", {}],
-			[2850.0, 350.0, 175.0, "steel", {"has_spire": true}],
-			[3240.0, 460.0, 210.0, "glass", {}],
-			[3660.0, 390.0, 230.0, "oscorp", {"billboard": "BRIDGE"}],
-			[4120.0, 500.0, 340.0, "steel", {}],
-			[4560.0, 260.0, 110.0, "steel", {"has_spire": true}],
+	elif idx == 1:
+		# STAGE 2: TOXIC WASTE DUMP — Acid Pits + Robots + TNT + DETONATOR -> Wall Blast -> SANDMAN!
+		buildings.append(_b(0, floor_y, 760, 320, "toxic"))
+		buildings.append(_b(950, floor_y, 560, 320, "toxic"))
+		buildings.append(_b(1700, floor_y, 520, 320, "toxic"))
+		buildings.append(_b(2380, floor_y, 440, 320, "toxic"))
+		buildings.append(_b(2820, floor_y, 900, 320, "toxic")) # Sandman arena
+		# Acid pits between islands
+		hazards = [
+			{"kind": "acid", "x": 760.0, "y": floor_y + 18.0, "w": 190.0, "h": 60.0},
+			{"kind": "acid", "x": 1510.0, "y": floor_y + 18.0, "w": 190.0, "h": 60.0},
+			{"kind": "acid", "x": 2220.0, "y": floor_y + 18.0, "w": 160.0, "h": 60.0},
 		]
-		for row in layout:
-			buildings.append(_make_building(row[0], row[1], row[2], street_y, row[3], row[4]))
-		for g in [[560.0, 310.0, 150.0], [1380.0, 270.0, 160.0], [2630.0, 250.0, 160.0]]:
-			buildings.append({"x": g[0], "y": g[1], "w": g[2], "h": 22.0, "style": "girder", "solid": true, "seed": 7, "has_water_tower": false, "has_spire": false, "billboard": "", "is_platform": true, "is_perch": true})
-		for ax in [[330.0, 180.0], [640.0, 150.0], [1080.0, 140.0], [1460.0, 120.0], [1900.0, 130.0], [2290.0, 160.0], [2720.0, 120.0], [3130.0, 150.0], [3550.0, 130.0], [4000.0, 180.0], [4420.0, 170.0]]:
-			anchors.append(_make_anchor(ax[0], ax[1]))
-		rescues = [
-			{"x": 640.0, "y": 360.0, "anchor_x": 640.0, "anchor_y": 150.0, "saved": false, "sway_phase": 0.4},
-			{"x": 1900.0, "y": 340.0, "anchor_x": 1900.0, "anchor_y": 130.0, "saved": false, "sway_phase": 1.5},
-			{"x": 3130.0, "y": 370.0, "anchor_x": 3130.0, "anchor_y": 150.0, "saved": false, "sway_phase": 2.3},
+		buildings.append(_b(400, 450, 180, 24, "girder", true))
+		buildings.append(_b(1120, 440, 190, 24, "girder", true))
+		buildings.append(_b(1840, 430, 190, 24, "girder", true))
+		buildings.append(_b(3060, 460, 150, 24, "girder", true))
+		for ax in [310.0, 620.0, 855.0, 1240.0, 1605.0, 1980.0, 2300.0, 2650.0, 3050.0, 3380.0]:
+			anchors.append(_a(ax, 185.0))
+		enemies = [
+			_e("robot", 520, floor_y - 22, 320, 700),
+			_e("robot", 1180, floor_y - 22, 990, 1450),
+			_e("turret", 1360, floor_y - 22, 1360, 1360),
+			_e("robot", 1920, floor_y - 22, 1740, 2170),
+			_e("robot", 2560, floor_y - 22, 2420, 2720),
 		]
-		drones = [
-			{"x": 1020.0, "y": 330.0, "base_x": 1020.0, "base_y": 330.0, "hp": 2, "webbed": 0.0, "alive": true, "fire_timer": 1.8, "phase": 0.0},
-			{"x": 1700.0, "y": 310.0, "base_x": 1700.0, "base_y": 310.0, "hp": 2, "webbed": 0.0, "alive": true, "fire_timer": 2.1, "phase": 1.1},
-			{"x": 2560.0, "y": 290.0, "base_x": 2560.0, "base_y": 290.0, "hp": 2, "webbed": 0.0, "alive": true, "fire_timer": 1.9, "phase": 2.2},
-			{"x": 3480.0, "y": 270.0, "base_x": 3480.0, "base_y": 270.0, "hp": 2, "webbed": 0.0, "alive": true, "fire_timer": 1.6, "phase": 3.0},
+		pickups = [
+			_pickup("web", 490, 420, "WEB +10"),
+			_pickup("tnt", 1210, 410, "TNT"),
+			_pickup("health", 1930, 400, "HP"),
+			_pickup("detonator", 2520, floor_y - 24, "DET"),
+			_pickup("web", 2680, floor_y - 24, "WEB +10"),
 		]
-		radio = [
-			{"x": 280.0, "fired": false, "avatar": "SP", "speaker": "SPIDER-MAN", "text": "Tap WEB to stun Oscorp drones—then ZIP or swing-kick straight through them!"},
-			{"x": 1500.0, "fired": false, "avatar": "JJ", "speaker": "J. JONAH JAMESON", "text": "Wait… he actually caught that steelworker? Must be a publicity stunt!"},
-			{"x": 3650.0, "fired": false, "avatar": "DO", "speaker": "DOCTOR OCTOPUS", "text": "Fascinating! You delay the inevitable. Come to the bridge, Peter!"},
-		]
-		return {
-			"chapter_idx": 1, "sandbox": false, "meta": CHAPTER_META[1],
-			"bounds": {"min_x": -40.0, "max_x": 4700.0, "min_y": -380.0, "street_y": street_y},
-			"spawn": Vector2(110.0, 460.0),
-			"buildings": buildings, "anchors": anchors, "beacons": beacons, "rescues": rescues,
-			"drones": drones, "transformers": transformers, "radio": radio,
-			"goal_x": 4280.0, "goal_y": 468.0, "goal_active": false, "boss": {},
-		}
+		gates = [{"x": 2770.0, "y": 410.0, "w": 46.0, "h": 210.0, "needs": "tnt_det", "open": false, "kind": "wall"}]
+		boss = _boss_base("sandman", 3360.0, floor_y - 34.0, 70, 2860.0, 3650.0, floor_y)
+		world_max_x = 3720.0
+		boss_trigger_x = 2830.0
 
-	if idx == 2:
-		var layout := [
-			[0.0, 560.0, 240.0, "oscorp", {}],
-			[430.0, 480.0, 170.0, "glass", {}],
-			[790.0, 420.0, 180.0, "steel", {"has_spire": true}],
-			[1180.0, 520.0, 210.0, "artdeco", {}],
-			[1580.0, 380.0, 190.0, "oscorp", {"billboard": "POWER"}],
-			[1990.0, 450.0, 200.0, "steel", {}],
-			[2400.0, 310.0, 190.0, "glass", {"has_spire": true}],
-			[2810.0, 410.0, 200.0, "oscorp", {}],
-			[3240.0, -180.0, 280.0, "oscorp", {"billboard": "OSCORP"}],
+	elif idx == 2:
+		# STAGE 3: HOUSE OF ILLUSION — Left Goggles -> Pitch-Dark Room -> Zombies/Slime -> MYSTERIO (3 Clones)!
+		buildings.append(_b(0, floor_y, 2750, 320, "illusion"))
+		buildings.append(_b(2750, floor_y, 920, 320, "illusion"))
+		buildings.append(_b(110, 460, 180, 24, "girder", true)) # Goggles alcove left!
+		buildings.append(_b(620, 430, 190, 24, "girder", true))
+		buildings.append(_b(1180, 440, 200, 24, "girder", true))
+		buildings.append(_b(1760, 420, 200, 24, "girder", true))
+		buildings.append(_b(2280, 440, 180, 24, "girder", true))
+		buildings.append(_b(3040, 460, 140, 24, "girder", true))
+		buildings.append(_b(3340, 460, 140, 24, "girder", true))
+		for ax in [350.0, 740.0, 1140.0, 1560.0, 1980.0, 2400.0, 2960.0, 3300.0]:
+			anchors.append(_a(ax, 175.0))
+		enemies = [
+			_e("slime", 560, 490, 440, 780),
+			_e("zombie", 980, floor_y - 22, 820, 1180),
+			_e("slime", 1420, 480, 1280, 1620),
+			_e("zombie", 1840, floor_y - 22, 1650, 2060),
+			_e("zombie", 2260, floor_y - 22, 2080, 2560),
+			_e("slime", 2460, 430, 2320, 2660),
 		]
-		for row in layout:
-			buildings.append(_make_building(row[0], row[1], row[2], street_y, row[3], row[4]))
-		for g in [[3040.0, 360.0, 130.0], [3060.0, 40.0, 120.0], [3510.0, -20.0, 85.0]]:
-			buildings.append({"x": g[0], "y": g[1], "w": g[2], "h": 22.0, "style": "girder", "solid": true, "seed": 11, "has_water_tower": false, "has_spire": false, "billboard": "", "is_platform": true, "is_perch": true})
-		for ax in [[340.0, 190.0], [690.0, 160.0], [1080.0, 150.0], [1470.0, 140.0], [1880.0, 130.0], [2290.0, 120.0], [2700.0, 110.0], [3110.0, 160.0], [3110.0, -90.0], [3620.0, -120.0]]:
-			anchors.append(_make_anchor(ax[0], ax[1]))
-		transformers = [
-			{"x": 880.0, "y": 382.0, "sealed": false, "hits": 0, "needed": 2},
-			{"x": 1675.0, "y": 342.0, "sealed": false, "hits": 0, "needed": 2},
-			{"x": 2495.0, "y": 272.0, "sealed": false, "hits": 0, "needed": 2},
-			{"x": 3100.0, "y": 322.0, "sealed": false, "hits": 0, "needed": 2},
+		pickups = [
+			_pickup("goggles", 195, 430, "GOGGLES"),
+			_pickup("web", 715, 400, "WEB +10"),
+			_pickup("health", 1280, 410, "HP"),
+			_pickup("web", 2370, 410, "WEB +10"),
 		]
-		drones = [
-			{"x": 1360.0, "y": 300.0, "base_x": 1360.0, "base_y": 300.0, "hp": 2, "webbed": 0.0, "alive": true, "fire_timer": 1.7, "phase": 0.0},
-			{"x": 2180.0, "y": 250.0, "base_x": 2180.0, "base_y": 250.0, "hp": 2, "webbed": 0.0, "alive": true, "fire_timer": 1.9, "phase": 1.5},
-			{"x": 2980.0, "y": 180.0, "base_x": 2980.0, "base_y": 180.0, "hp": 2, "webbed": 0.0, "alive": true, "fire_timer": 1.6, "phase": 2.5},
-		]
-		radio = [
-			{"x": 260.0, "fired": false, "avatar": "MJ", "speaker": "MARY JANE", "text": "Strong headwind! Feel the storm pulling your webs—hit each arcing transformer twice with WEB!"},
-			{"x": 1950.0, "fired": false, "avatar": "SP", "speaker": "SPIDER-MAN", "text": "Watch for lightning—just ahead is the Oscorp Spire!"},
-			{"x": 3050.0, "fired": false, "avatar": "SP", "speaker": "SPIDER-MAN", "text": "Vertical climb time! Wall-Run up the Spire face or swing off the storm anchors!"},
-		]
-		return {
-			"chapter_idx": 2, "sandbox": false, "meta": CHAPTER_META[2],
-			"bounds": {"min_x": -40.0, "max_x": 3760.0, "min_y": -560.0, "street_y": street_y},
-			"spawn": Vector2(110.0, 500.0),
-			"buildings": buildings, "anchors": anchors, "beacons": beacons, "rescues": rescues,
-			"drones": drones, "transformers": transformers, "radio": radio,
-			"goal_x": 3380.0, "goal_y": -214.0, "goal_active": false, "boss": {},
-		}
+		dark_zone = {"min_x": 1060.0, "max_x": 2650.0}
+		boss = _boss_base("mysterio", 3300.0, 500.0, 55, 2800.0, 3600.0, floor_y)
+		world_max_x = 3670.0
+		boss_trigger_x = 2780.0
 
-	# Chapter 4: Doctor Octopus Boss Arena
-	var arena_y := 640.0
-	buildings.append(_make_building(120.0, arena_y, 1080.0, street_y, "oscorp", {"billboard": "FUSION"}))
-	buildings.append(_make_building(10.0, 120.0, 110.0, street_y, "steel", {"has_spire": true}))
-	buildings.append(_make_building(1200.0, 120.0, 110.0, street_y, "steel", {"has_spire": true}))
-	for g in [[240.0, 420.0, 170.0], [910.0, 420.0, 170.0]]:
-		buildings.append({"x": g[0], "y": g[1], "w": g[2], "h": 22.0, "style": "girder", "solid": true, "seed": 19, "has_water_tower": false, "has_spire": false, "billboard": "", "is_platform": true, "is_perch": true})
-	for ax in [[180.0, 150.0], [440.0, 130.0], [660.0, 105.0], [880.0, 130.0], [1140.0, 150.0]]:
-		anchors.append(_make_anchor(ax[0], ax[1]))
-	var boss := {
-		"x": 820.0, "y": 500.0, "hp": 100, "max_hp": 100, "phase": 1,
-		"state_timer": 1.8, "web_hits": 0, "stun_timer": 0.0, "hurt_timer": 0.0,
-		"facing": -1, "defeated": false,
-		"tentacles": [
-			{"side": -1, "idx": 0, "tx": 660.0, "ty": 640.0, "phase": 0.0, "attack": false},
-			{"side": -1, "idx": 1, "tx": 720.0, "ty": 440.0, "phase": 1.6, "attack": false},
-			{"side": 1, "idx": 2, "tx": 960.0, "ty": 640.0, "phase": 3.1, "attack": false},
-			{"side": 1, "idx": 3, "tx": 900.0, "ty": 440.0, "phase": 4.5, "attack": false},
-		],
-	}
-	radio = [
-		{"x": 180.0, "fired": false, "avatar": "SP", "speaker": "SPIDER-MAN", "text": "Hit Doc Ock 3× with WEB to jam his arms—then ZIP or swing-slam into him for massive speed damage!"},
-	]
+	elif idx == 3:
+		# STAGE 4: HIGH-RISE ROOFTOPS — Windy Gaps -> Thugs -> VULTURE Swoop Fight!
+		var roofs := [[0.0, 540.0, 520.0], [720.0, 470.0, 420.0], [1340.0, 520.0, 460.0], [2000.0, 440.0, 420.0], [2620.0, 540.0, 1060.0]]
+		for rf in roofs:
+			buildings.append(_b(rf[0], rf[1], rf[2], 500.0, "rooftop"))
+		buildings.append(_b(840, 320, 160, 22, "girder", true))
+		buildings.append(_b(2120, 300, 160, 22, "girder", true))
+		for ax in [610.0, 1020.0, 1240.0, 1660.0, 1900.0, 2510.0, 2900.0, 3220.0, 3480.0]:
+			anchors.append(_a(ax, 150.0))
+		enemies = [
+			_e("thug", 400, 518, 220, 490),
+			_e("thug", 930, 448, 760, 1100),
+			_e("turret", 1560, 498, 1560, 1560),
+			_e("thug", 1700, 498, 1400, 1760),
+			_e("thug", 2240, 418, 2040, 2380),
+		]
+		pickups = [
+			_pickup("web", 920, 292, "WEB +10"),
+			_pickup("health", 1480, 490, "HP"),
+			_pickup("web", 2200, 272, "WEB +10"),
+		]
+		boss = _boss_base("vulture", 3320.0, 340.0, 68, 2680.0, 3600.0, 540.0)
+		world_max_x = 3680.0
+		boss_trigger_x = 2660.0
+
+	elif idx == 4:
+		# STAGE 5: FOREST & CAVE LAIR — Ravine Swings -> Ambush Guards -> HOBGOBLIN!
+		buildings.append(_b(0, floor_y, 700, 320, "forest"))
+		buildings.append(_b(920, floor_y - 30, 520, 350, "forest"))
+		buildings.append(_b(1660, floor_y, 480, 320, "castle"))
+		buildings.append(_b(2360, floor_y, 380, 320, "castle"))
+		buildings.append(_b(2740, floor_y, 960, 320, "castle"))
+		hazards = [
+			{"kind": "spikes", "x": 700.0, "y": floor_y + 18.0, "w": 220.0, "h": 50.0},
+			{"kind": "spikes", "x": 1440.0, "y": floor_y + 18.0, "w": 220.0, "h": 50.0},
+			{"kind": "spikes", "x": 2140.0, "y": floor_y + 18.0, "w": 220.0, "h": 50.0},
+		]
+		buildings.append(_b(420, 450, 160, 22, "girder", true))
+		buildings.append(_b(1100, 420, 170, 22, "girder", true))
+		buildings.append(_b(1810, 440, 170, 22, "girder", true))
+		buildings.append(_b(3040, 450, 150, 22, "girder", true))
+		buildings.append(_b(3380, 450, 150, 22, "girder", true))
+		for ax in [350.0, 810.0, 1180.0, 1550.0, 1900.0, 2250.0, 2600.0, 2980.0, 3280.0, 3540.0]:
+			anchors.append(_a(ax, 170.0))
+		enemies = [
+			_e("thug", 480, floor_y - 22, 260, 640),
+			_e("zombie", 1180, floor_y - 52, 960, 1380),
+			_e("guard", 1900, floor_y - 22, 1700, 2080),
+			_e("turret", 2560, floor_y - 22, 2560, 2560),
+		]
+		pickups = [
+			_pickup("web", 500, 422, "WEB +10"),
+			_pickup("health", 1185, 392, "HP"),
+			_pickup("web", 1895, 412, "WEB +10"),
+			_pickup("health", 2500, floor_y - 24, "HP"),
+		]
+		boss = _boss_base("hobgoblin", 3360.0, 360.0, 76, 2790.0, 3640.0, floor_y)
+		world_max_x = 3700.0
+		boss_trigger_x = 2780.0
+
+	else:
+		# STAGE 6: DOC OCK'S FORTRESS — Medieval Stone Castle -> Guards -> Final Boss DOCTOR OCTOPUS!
+		buildings.append(_b(0, floor_y, 2680, 320, "castle"))
+		buildings.append(_b(2680, floor_y, 1080, 320, "castle"))
+		buildings.append(_b(2680, 120, 90, 220, "castle")) # Castle archway wall
+		buildings.append(_b(420, 450, 180, 24, "girder", true))
+		buildings.append(_b(940, 420, 180, 24, "girder", true))
+		buildings.append(_b(1500, 440, 180, 24, "girder", true))
+		buildings.append(_b(2060, 420, 180, 24, "girder", true))
+		buildings.append(_b(2920, 430, 170, 24, "girder", true))
+		buildings.append(_b(3380, 430, 170, 24, "girder", true))
+		hazards = [
+			{"kind": "spikes", "x": 760.0, "y": floor_y + 18.0, "w": 110.0, "h": 40.0},
+			{"kind": "spikes", "x": 1820.0, "y": floor_y + 18.0, "w": 110.0, "h": 40.0},
+		]
+		for ax in [350.0, 815.0, 1260.0, 1875.0, 2320.0, 2940.0, 3220.0, 3500.0]:
+			anchors.append(_a(ax, 170.0))
+		enemies = [
+			_e("guard", 520, floor_y - 22, 320, 720),
+			_e("turret", 1030, 398, 1030, 1030),
+			_e("robot", 1320, floor_y - 22, 920, 1600),
+			_e("guard", 1620, floor_y - 22, 1400, 1790),
+			_e("guard", 2180, floor_y - 22, 1980, 2500),
+			_e("zombie", 2420, floor_y - 22, 2240, 2580),
+		]
+		pickups = [
+			_pickup("web", 510, 422, "WEB +10"),
+			_pickup("health", 1030, 392, "HP"),
+			_pickup("web", 1590, 412, "WEB +10"),
+			_pickup("health", 2150, 392, "HP"),
+			_pickup("web", 2520, floor_y - 24, "WEB +10"),
+		]
+		boss = _boss_base("doc_ock", 3360.0, 495.0, 96, 2760.0, 3680.0, floor_y)
+		world_max_x = 3760.0
+		boss_trigger_x = 2780.0
+
+	var spawn_y: float = 490.0 if idx == 3 else (floor_y - 28.0)
 	return {
-		"chapter_idx": 3, "sandbox": false, "meta": CHAPTER_META[3],
-		"bounds": {"min_x": 0.0, "max_x": 1320.0, "min_y": -220.0, "street_y": street_y},
-		"spawn": Vector2(260.0, 580.0),
-		"buildings": buildings, "anchors": anchors, "beacons": beacons, "rescues": rescues,
-		"drones": drones, "transformers": transformers, "radio": radio,
-		"goal_x": 0.0, "goal_y": 0.0, "goal_active": false, "boss": boss,
+		"stage_idx": idx, "sandbox": false, "meta": STAGE_META[idx],
+		"bounds": {"min_x": 0.0, "max_x": world_max_x, "min_y": -260.0, "street_y": 900.0},
+		"spawn": Vector2(120.0, spawn_y), "floor_y": floor_y,
+		"buildings": buildings, "anchors": anchors, "enemies": enemies,
+		"pickups": pickups, "hazards": hazards, "gates": gates, "switches": switches,
+		"dark_zone": dark_zone, "boss": boss, "boss_trigger_x": boss_trigger_x,
 	}
 
 static func create_sandbox_world() -> Dictionary:
 	var w := {
-		"chapter_idx": -1, "sandbox": true,
-		"meta": {"code": "LAB", "short": "FREE", "title": "FREE SWING LAB", "tod": "dusk", "wind_ms": 0.0, "objective": "Test real pendulum physics! Tap Hz for telemetry & sliders"},
-		"bounds": {"min_x": -2000.0, "max_x": 5000.0, "min_y": -600.0, "street_y": 920.0},
-		"spawn": Vector2(200.0, 420.0),
-		"buildings": [], "anchors": [], "beacons": [], "rescues": [],
-		"drones": [], "transformers": [], "radio": [],
-		"goal_x": 0.0, "goal_y": 0.0, "goal_active": false, "boss": {},
+		"stage_idx": -1, "sandbox": true,
+		"meta": {"id": -1, "code": "FREE SWING", "boss_name": "", "title": "FREE SWING LAB", "theme": "rooftop", "wind_ms": 0.0, "intro": ""},
+		"bounds": {"min_x": -2000.0, "max_x": 4600.0, "min_y": -560.0, "street_y": 920.0},
+		"spawn": Vector2(200.0, 360.0), "floor_y": 920.0,
+		"buildings": [], "anchors": [], "enemies": [], "pickups": [], "hazards": [], "gates": [], "switches": [],
+		"dark_zone": {}, "boss": {}, "boss_trigger_x": 999999.0,
 		"last_gen_right": 0.0, "last_gen_left": 0.0,
 	}
-	extend_sandbox_right(w, 4200.0)
-	extend_sandbox_left(w, -1600.0)
+	extend_sandbox_right(w, 4000.0)
+	extend_sandbox_left(w, -1500.0)
 	return w
 
 static func extend_sandbox_right(w: Dictionary, target_x: float) -> void:
-	var street_y: float = w.bounds.street_y
+	var sy: float = w.bounds.street_y
 	var x: float = w.last_gen_right
-	var labels := ["BUGLE", "OSCORP", "MIDTOWN", "NYC"]
+	var styles := ["brick", "rooftop", "power", "castle"]
 	while x < target_x:
 		var gap := randf_range(155.0, 300.0)
-		var bw := randf_range(155.0, 295.0)
-		var top_y := randf_range(230.0, 570.0)
-		var style: String = STYLES[randi() % STYLES.size()]
-		var bb: String = labels[randi() % labels.size()] if randf() > 0.8 else ""
-		w.buildings.append(_make_building(x, top_y, bw, street_y, style, {
-			"has_water_tower": randf() > 0.65,
-			"has_spire": top_y < 390.0 and randf() > 0.45,
-			"billboard": bb,
-		}))
-		if randf() > 0.28:
-			w.anchors.append(_make_anchor(x + bw + gap * 0.5, randf_range(95.0, 225.0)))
+		var bw := randf_range(155.0, 290.0)
+		var top_y := randf_range(240.0, 560.0)
+		var b := _b(x, top_y, bw, sy - top_y + 80.0, styles[randi() % styles.size()])
+		b.has_water_tower = randf() > 0.65
+		b.has_spire = top_y < 390.0 and randf() > 0.5
+		w.buildings.append(b)
+		if randf() > 0.25:
+			w.anchors.append(_a(x + bw + gap * 0.5, randf_range(95.0, 220.0)))
 		x += bw + gap
 	w.last_gen_right = x
 	w.bounds.max_x = x + 400.0
 
 static func extend_sandbox_left(w: Dictionary, target_x: float) -> void:
-	var street_y: float = w.bounds.street_y
+	var sy: float = w.bounds.street_y
 	var x: float = w.last_gen_left
+	var styles := ["brick", "rooftop", "power", "castle"]
 	while x > target_x:
 		var gap := randf_range(155.0, 300.0)
-		var bw := randf_range(155.0, 295.0)
+		var bw := randf_range(155.0, 290.0)
 		x -= (bw + gap)
-		var top_y := randf_range(230.0, 570.0)
-		var style: String = STYLES[randi() % STYLES.size()]
-		w.buildings.append(_make_building(x, top_y, bw, street_y, style, {
-			"has_water_tower": randf() > 0.65,
-			"has_spire": top_y < 390.0 and randf() > 0.45,
-		}))
-		if randf() > 0.3:
-			w.anchors.append(_make_anchor(x - gap * 0.5, randf_range(95.0, 225.0)))
+		var top_y := randf_range(240.0, 560.0)
+		w.buildings.append(_b(x, top_y, bw, sy - top_y + 80.0, styles[randi() % styles.size()]))
+		if randf() > 0.25:
+			w.anchors.append(_a(x - gap * 0.5, randf_range(95.0, 220.0)))
 	w.last_gen_left = x
 	w.bounds.min_x = x - 400.0

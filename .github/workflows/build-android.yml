@@ -160,13 +160,14 @@ jobs:
       - name: Publish GitHub Release with APK & AAB
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-godot48-b${{ github.run_number }}
-          name: "Spider-Man: Shattered Skyline v1.0.0 (Godot 4.8 ARM64)"
+          tag_name: v2.0.0-sinister6-b${{ github.run_number }}
+          name: "Spider-Man: Return of the Sinister Six v2.0.0 (Godot 4.8 ARM64)"
           body: |
-            **Godot 4.8-stable** native ARM64 (`arm64-v8a`) build for **Android 12 (API 31) → Android 17 (API ${{ env.BEST_SDK }})**.
-            - **APK** (`SpiderManSkyline-arm64.apk`): Direct install on Android phones
-            - **AAB** (`SpiderManSkyline-arm64.aab`): Google Play App Bundle
-            - Real Newtonian pendulum physics (120 Hz), Verlet catenary webs, 2-bone IK Spider-Man, 4-chapter story & Doc Ock boss fight!
+            **Godot 4.8-stable** faithful **6-Stage Return of the Sinister Six** ARM64 (`arm64-v8a`) build for **Android 12 (API 31) → Android 17 (API ${{ env.BEST_SDK }})**.
+            - Fullscreen Landscape + Round Touch Buttons (`SWING`, `JUMP`, `KICK`, `WEB`) + Circular Joystick
+            - All 6 classic stages & bosses: **Electro, Sandman, Mysterio (+ 3 clones), Vulture, Hobgoblin & Doctor Octopus**
+            - Classic key items: **KEY, TNT + Detonator, Infrared Goggles (dark lab), Red Switch, Web Fluid canisters & Energy Squares**
+            - **120 Hz real Newtonian pendulum swinging, Verlet catenary web ropes & 2-bone IK Spider-Man!**
           files: |
             build/SpiderManSkyline-arm64.apk
             build/SpiderManSkyline-arm64.aab
