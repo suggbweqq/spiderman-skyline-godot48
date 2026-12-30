@@ -35,9 +35,8 @@ jobs:
           echo "SDK_ROOT=$SDK_ROOT"
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --list | grep -E "platforms;android-3[4-9]|build-tools;3[4-9]" || true
-          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0" || true
-          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" || true
-          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0" || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-36" "build-tools;36.0.0" || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" || true
           echo "Installed platforms:"
           ls -la "$SDK_ROOT/platforms/"
           echo "Installed build-tools:"
@@ -69,7 +68,7 @@ jobs:
 
           SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           # Pick highest stable numeric platform SDK (prefer 37 = Android 17!)
-          BEST_SDK=$(ls "$SDK_ROOT/platforms/" | grep -E '^android-[0-9]+$' | sed 's/android-//' | sort -n | tail -n 1)
+          BEST_SDK=$(ls "$SDK_ROOT/platforms/" | grep -E '^android-[0-9]+(\.[0-9]+)?$' | sed 's/android-//' | cut -d. -f1 | sort -n | tail -n 1)
           if [ -z "$BEST_SDK" ]; then BEST_SDK=37; fi
           echo "BEST_SDK=$BEST_SDK"
           echo "BEST_SDK=$BEST_SDK" >> "$GITHUB_ENV"
@@ -119,19 +118,32 @@ jobs:
           open(p, 'w').write(txt)
           "
 
-      - name: Import project & verify scripts in Godot 4.8
+      - name: Import project & verify zero GDScript errors in Godot 4.8
         run: |
-          godot --headless --path . --import --quit
+          godot --headless --path . --import --quit 2>&1 | tee /tmp/godot_import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" /tmp/godot_import.log; then
+            echo "ERROR: GDScript parse errors detected!"
+            exit 1
+          fi
+          echo "ALL GDSCRIPTS LOADED WITH ZERO ERRORS!"
 
       - name: Export ARM64 APK (Android 12–17)
         run: |
-          godot --headless --path . --export-release "Android ARM64 APK (12-17)" build/SpiderManSkyline-arm64.apk
+          godot --headless --path . --export-release "Android ARM64 APK (12-17)" build/SpiderManSkyline-arm64.apk 2>&1 | tee /tmp/godot_apk.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" /tmp/godot_apk.log; then exit 1; fi
           ls -lh build/SpiderManSkyline-arm64.apk
+          echo "=== Verify APK contents ==="
+          unzip -l build/SpiderManSkyline-arm64.apk | grep -E "lib/arm64-v8a/|main\.gd" | head -n 25
 
       - name: Export ARM64 AAB (Android 12–17)
         run: |
-          godot --headless --path . --export-release "Android ARM64 AAB (12-17)" build/SpiderManSkyline-arm64.aab
+          # Clean dataLib staging created by APK build so AAB packs fresh assets cleanly
+          rm -rf android/build/dataLib android/build/build/outputs/bundle
+          godot --headless --path . --export-release "Android ARM64 AAB (12-17)" build/SpiderManSkyline-arm64.aab 2>&1 | tee /tmp/godot_aab.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" /tmp/godot_aab.log; then exit 1; fi
           ls -lh build/SpiderManSkyline-arm64.aab
+          echo "=== Verify AAB contents ==="
+          unzip -l build/SpiderManSkyline-arm64.aab | grep -E "lib/arm64-v8a/|main\.gd" | head -n 25
 
       - name: Upload APK & AAB workflow artifacts
         uses: actions/upload-artifact@v4

@@ -419,7 +419,7 @@ func _build_ui() -> void:
 	for td in ["dusk", "sunset", "storm", "dawn"]:
 		var tb := _make_comic_btn(td.capitalize(), Color("1e293b"), Color.WHITE, 9)
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var td_cap := td
+		var td_cap: String = td
 		tb.pressed.connect(func(): tod = td_cap)
 		tod_row.add_child(tb)
 
@@ -977,10 +977,10 @@ func _step_combat_and_story(dt: float) -> void:
 			sound.play("hit"); _spawn_ring(d.x, d.y, GOLD, 30.0); _spawn_text(d.x, d.y - 20, "WHAM!", GOLD, 22); _update_objective()
 
 	if not is_sandbox and world.boss.is_empty():
-		var b_ok := world.beacons.all(func(x): return x.collected)
-		var r_ok := world.rescues.all(func(x): return x.saved)
-		var d_ok := world.drones.all(func(x): return not x.alive)
-		var t_ok := world.transformers.all(func(x): return x.sealed)
+		var b_ok: bool = world.beacons.all(func(x): return x.collected)
+		var r_ok: bool = world.rescues.all(func(x): return x.saved)
+		var d_ok: bool = world.drones.all(func(x): return not x.alive)
+		var t_ok: bool = world.transformers.all(func(x): return x.sealed)
 		if b_ok and r_ok and d_ok and t_ok and not world.goal_active:
 			world.goal_active = true; sound.play("chime")
 			_show_radio("SPIDER-MAN", "Area clear! Swing to the golden marker!")
@@ -1118,13 +1118,13 @@ func _update_objective() -> void:
 	if not world.boss.is_empty(): lbl_objective.text = "Web Doc Ock 3× → ZIP / Slam his core!"; return
 	if world.goal_active: lbl_objective.text = "Swing to the GOLDEN MARKER!"; return
 	var parts: Array[String] = []
-	var bl := world.beacons.filter(func(b): return not b.collected).size()
+	var bl: int = world.beacons.filter(func(b): return not b.collected).size()
 	if bl > 0: parts.append("Beacons: %d" % bl)
-	var rl := world.rescues.filter(func(r): return not r.saved).size()
+	var rl: int = world.rescues.filter(func(r): return not r.saved).size()
 	if rl > 0: parts.append("Rescues: %d" % rl)
-	var dl := world.drones.filter(func(d): return d.alive).size()
+	var dl: int = world.drones.filter(func(d): return d.alive).size()
 	if dl > 0: parts.append("Drones: %d" % dl)
-	var tl := world.transformers.filter(func(t): return not t.sealed).size()
+	var tl: int = world.transformers.filter(func(t): return not t.sealed).size()
 	if tl > 0: parts.append("Transformers: %d" % tl)
 	lbl_objective.text = " • ".join(parts)
 
