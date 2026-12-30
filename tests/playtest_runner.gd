@@ -70,22 +70,35 @@ func _run_tests() -> void:
 
 		# Check stage-specific mechanics
 		if stage_idx == 0:
-			# Test KEY pickup -> Door unlock -> Red Switch -> Electro shield off
+			# Test gate blocks bypass OVER top when locked!
+			game.inventory.key = false
+			game.player.x = 2680.0; game.player.y = 200.0; game.player.vx = 500.0; game.player.vy = 0.0
+			for _k in 30: game._physics_process(dt)
+			if float(game.player.x) > 2725.0:
+				_fail("Stage 1 locked gate allowed bypass over the top! x=%f" % float(game.player.x))
+				return
+			# Test KEY pickup -> Door unlock
 			game.inventory.key = true
 			game.player.x = 2700.0; game.player.y = 590.0
 			game._physics_process(dt)
 			if not game.world.gates[0].open:
 				_fail("Stage 1 key did not unlock steel door!")
 				return
-			game.world.switches[0].hit = true
-			game.world.boss.shielded = false
+			# Test WEB SHOT flipping Electro's Red Switch from range!
+			game.web_shots = 5
+			game.player.x = 3020.0; game.player.y = 422.0; game.player.facing = 1
+			game._trigger_web_shot()
+			for _k in 20: game._physics_process(dt)
+			if not game.world.switches[0].hit or game.world.boss.shielded:
+				_fail("Stage 1 web shot did not flip red switch / drop Electro shield!")
+				return
 			game.world.boss.active = true
 			game._step_boss(game.world.boss, dt)
 			game._hit_boss(10, "TEST")
 			if int(game.world.boss.hp) != 50:
 				_fail("Stage 1 Electro did not take expected damage (hp=%d)" % int(game.world.boss.hp))
 				return
-			print("PASS: Stage 1 KEY -> Door -> Switch -> Electro verified!")
+			print("PASS: Stage 1 Full-Height Gate + KEY -> Door -> Ranged Web Switch -> Electro verified!")
 		elif stage_idx == 1:
 			game.inventory.tnt = true
 			game.inventory.detonator = true
@@ -94,15 +107,41 @@ func _run_tests() -> void:
 			if not game.world.gates[0].open:
 				_fail("Stage 2 TNT+DET did not blast wall!")
 				return
-			print("PASS: Stage 2 TNT+DET -> Blast Wall -> Sandman verified!")
+			# Test acid pit web-save rescue!
+			game.energy_squares = 4; game.player.hurt_timer = 0.0
+			game.player.x = 830.0; game.player.y = 650.0
+			game._physics_process(dt)
+			if float(game.player.x) > 780.0:
+				_fail("Stage 2 acid pit did not rescue player to last_safe_pos!")
+				return
+			print("PASS: Stage 2 TNT+DET -> Blast Wall + Acid Web-Save -> Sandman verified!")
 		elif stage_idx == 2:
 			game.inventory.goggles = true
+			var old_bx: float = float(game.world.boss.x)
 			var c_before: int = int(game.world.boss.clones_left)
 			game._hit_boss(10, "CLONE")
 			if int(game.world.boss.clones_left) != c_before - 1:
 				_fail("Stage 3 Mysterio clone did not shatter!")
 				return
-			print("PASS: Stage 3 Infrared Goggles -> Mysterio clone shatter verified!")
+			if absf(float(game.world.boss.x) - old_bx) < 80.0:
+				_fail("Stage 3 Mysterio did not teleport after clone pop!")
+				return
+			print("PASS: Stage 3 Goggles + Mysterio clone shatter & teleport verified!")
+		elif stage_idx == 3:
+			# Verify Vulture swoops LOW in center (Jump-Kick zone!)
+			game.world.boss.phase = 0.0
+			game._step_boss(game.world.boss, dt)
+			if float(game.world.boss.y) < 480.0:
+				_fail("Stage 4 Vulture did not swoop low in center! y=%f" % float(game.world.boss.y))
+				return
+			# Verify Stage 4 pit fall rescue!
+			game.energy_squares = 4; game.player.hurt_timer = 0.0
+			game.player.x = 620.0; game.player.y = 780.0
+			game._physics_process(dt)
+			if float(game.player.y) > 700.0:
+				_fail("Stage 4 rooftop pit fall did not rescue player!")
+				return
+			print("PASS: Stage 4 Vulture low parabolic dive + Rooftop Web-Save verified!")
 		elif stage_idx == 5:
 			game.player.x = 2900.0; game.player.y = 590.0
 			game.world.boss.active = true

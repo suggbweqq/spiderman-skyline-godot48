@@ -117,9 +117,11 @@ func _draw() -> void:
 			continue
 		_draw_building(b, pal, t)
 
-	# 6. Locked Doors / Blast Walls & Red Switch
+	# 6. Locked Doors / Blast Walls (with solid upper barrier indicator!) & Red Switch
 	for g in world.gates:
 		if not g.open:
+			draw_rect(Rect2(g.x, -260.0, g.w, float(g.y) + 260.0), Color(0.18, 0.21, 0.28, 0.88))
+			draw_rect(Rect2(g.x, -260.0, g.w, float(g.y) + 260.0), INK, false, 3.0)
 			_draw_gate(g, t)
 	for sw in world.switches:
 		_draw_switch(sw, t)
@@ -491,7 +493,12 @@ func _draw_spiderman(p: Dictionary, t: float) -> void:
 	var r_foot := hip + Vector2(f * 10, 16)
 
 	if float(p.attack_timer) > 0.0:
-		if p.grounded:
+		if p.crouching:
+			# Low classic Spider-Man crouch-sweep kick!
+			r_foot = hip + Vector2(f * 26.0, 8.0)
+			l_foot = hip + Vector2(-f * 9.0, 9.0)
+			r_hand = sh + Vector2(-f * 10.0, 8.0)
+		elif p.grounded:
 			# Crisp classic Spider-Man straight punch!
 			r_hand = sh + Vector2(f * 24.0, -1.0)
 			l_hand = sh + Vector2(-f * 12.0, 6.0)

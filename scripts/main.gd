@@ -45,15 +45,21 @@ var enemy_shots: Array = []
 var trailing_ropes: Array = []
 var aim_anchor: Dictionary = {}
 
-# Round Multi-Touch Controls
+# Round Multi-Touch Controls (finger-tracked so buttons NEVER stick on Android!)
 var joy_active: bool = false
 var joy_touch_idx: int = -1
 var joy_center: Vector2 = Vector2.ZERO
 var joy_vec: Vector2 = Vector2.ZERO
+var swing_touch_idx: int = -1
 var btn_swing: bool = false
 var swing_held_prev: bool = false
 var sky_touch_idx: int = -1
 var sky_touch_world: Vector2 = Vector2.ZERO
+var last_safe_pos: Vector2 = Vector2(120.0, 560.0)
+var b_swing_btn: Button
+var b_jump_btn: Button
+var b_hit_btn: Button
+var b_web_btn: Button
 
 # UI Refs
 var menu_panel: Control
@@ -313,31 +319,34 @@ func _build_ui() -> void:
 	joy_knob.add_theme_stylebox_override("panel", _style_box(Color(CRIMSON.r, CRIMSON.g, CRIMSON.b, 0.90), Color.WHITE, 3, 27))
 	joy_base.add_child(joy_knob)
 
-	# --- ROUND TRANSLUCENT ACTION BUTTONS (Bottom-Right Arc Layout) ---
-	var b_swing := _round_btn("SWING", CRIMSON, 88.0, Color.WHITE, 14)
-	b_swing.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	b_swing.offset_left = -108; b_swing.offset_top = -108; b_swing.offset_right = -20; b_swing.offset_bottom = -20
-	b_swing.button_down.connect(func(): btn_swing = true)
-	b_swing.button_up.connect(func(): btn_swing = false)
-	hud_root.add_child(b_swing)
+	# --- ROUND TRANSLUCENT ACTION BUTTONS (Bottom-Right Arc Layout, Multi-Touch Tracked!) ---
+	b_swing_btn = _round_btn("SWING", CRIMSON, 88.0, Color.WHITE, 14)
+	b_swing_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	b_swing_btn.offset_left = -108; b_swing_btn.offset_top = -108; b_swing_btn.offset_right = -20; b_swing_btn.offset_bottom = -20
+	b_swing_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b_swing_btn.focus_mode = Control.FOCUS_NONE
+	hud_root.add_child(b_swing_btn)
 
-	var b_jump := _round_btn("JUMP", Color("2563eb"), 72.0, Color.WHITE, 12)
-	b_jump.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	b_jump.offset_left = -194; b_jump.offset_top = -92; b_jump.offset_right = -122; b_jump.offset_bottom = -20
-	b_jump.button_down.connect(func(): _trigger_jump())
-	hud_root.add_child(b_jump)
+	b_jump_btn = _round_btn("JUMP", Color("2563eb"), 72.0, Color.WHITE, 12)
+	b_jump_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	b_jump_btn.offset_left = -194; b_jump_btn.offset_top = -92; b_jump_btn.offset_right = -122; b_jump_btn.offset_bottom = -20
+	b_jump_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b_jump_btn.focus_mode = Control.FOCUS_NONE
+	hud_root.add_child(b_jump_btn)
 
-	var b_hit := _round_btn("KICK", GOLD, 70.0, INK, 12)
-	b_hit.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	b_hit.offset_left = -100; b_hit.offset_top = -192; b_hit.offset_right = -30; b_hit.offset_bottom = -122
-	b_hit.button_down.connect(func(): _trigger_melee())
-	hud_root.add_child(b_hit)
+	b_hit_btn = _round_btn("KICK", GOLD, 70.0, INK, 12)
+	b_hit_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	b_hit_btn.offset_left = -100; b_hit_btn.offset_top = -192; b_hit_btn.offset_right = -30; b_hit_btn.offset_bottom = -122
+	b_hit_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b_hit_btn.focus_mode = Control.FOCUS_NONE
+	hud_root.add_child(b_hit_btn)
 
-	var b_web := _round_btn("WEB", Color("f8fafc"), 66.0, INK, 12)
-	b_web.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	b_web.offset_left = -186; b_web.offset_top = -176; b_web.offset_right = -120; b_web.offset_bottom = -110
-	b_web.button_down.connect(func(): _trigger_web_shot())
-	hud_root.add_child(b_web)
+	b_web_btn = _round_btn("WEB", Color("f8fafc"), 66.0, INK, 12)
+	b_web_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	b_web_btn.offset_left = -186; b_web_btn.offset_top = -176; b_web_btn.offset_right = -120; b_web_btn.offset_bottom = -110
+	b_web_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b_web_btn.focus_mode = Control.FOCUS_NONE
+	hud_root.add_child(b_web_btn)
 
 	# --- STAGE INTRO CARD ---
 	intro_panel = CenterContainer.new(); intro_panel.set_anchors_preset(Control.PRESET_FULL_RECT); intro_panel.visible = false; ui_root.add_child(intro_panel)
@@ -424,7 +433,8 @@ func _start_stage(idx: int, show_intro: bool) -> void:
 	world = LevelData.build_stage(idx)
 	tuning = {"gravity_scale": 1.0, "drag_scale": 1.0, "wind_ms": world.meta.wind_ms, "web_elasticity": 0.14}
 	inventory = {"key": false, "tnt": false, "detonator": false, "goggles": false}
-	if energy_squares < 3: energy_squares = 4
+	energy_squares = max_energy_squares
+	last_safe_pos = world.spawn
 	_reset_entities()
 	menu_panel.visible = false; end_panel.visible = false; pause_panel.visible = false; jail_panel.visible = false; sandbox_sliders.visible = false
 	boss_box.visible = false
@@ -488,18 +498,37 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F, KEY_X: _trigger_web_shot()
 			KEY_P, KEY_ESCAPE: _toggle_pause(true)
 	elif event is InputEventScreenTouch:
-		var vp: Vector2 = get_viewport_rect().size
 		if event.pressed:
-			var jr: Rect2 = joy_base.get_global_rect().grow(28.0)
-			if jr.has_point(event.position) and not joy_active:
+			var jr: Rect2 = joy_base.get_global_rect().grow(30.0)
+			var r_swing: Rect2 = b_swing_btn.get_global_rect().grow(14.0)
+			var r_jump: Rect2 = b_jump_btn.get_global_rect().grow(12.0)
+			var r_hit: Rect2 = b_hit_btn.get_global_rect().grow(12.0)
+			var r_web: Rect2 = b_web_btn.get_global_rect().grow(12.0)
+			if r_swing.has_point(event.position):
+				swing_touch_idx = event.index; btn_swing = true
+				b_swing_btn.modulate = Color(1.15, 1.15, 0.85, 1.0)
+			elif r_jump.has_point(event.position):
+				_trigger_jump()
+				b_jump_btn.modulate = Color(1.15, 1.15, 0.85, 1.0)
+			elif r_hit.has_point(event.position):
+				_trigger_melee()
+				b_hit_btn.modulate = Color(1.15, 1.15, 0.85, 1.0)
+			elif r_web.has_point(event.position):
+				_trigger_web_shot()
+				b_web_btn.modulate = Color(1.15, 1.15, 0.85, 1.0)
+			elif jr.has_point(event.position) and not joy_active:
 				joy_active = true; joy_touch_idx = event.index; joy_center = jr.get_center(); _update_joy(event.position)
-			elif event.position.x < vp.x * 0.72 and event.position.y > 68.0 and sky_touch_idx == -1:
+			elif event.position.y > 68.0 and sky_touch_idx == -1:
 				sky_touch_idx = event.index; sky_touch_world = _screen_to_world(event.position)
 		else:
-			if event.index == joy_touch_idx:
+			if event.index == swing_touch_idx:
+				swing_touch_idx = -1; btn_swing = false
+				b_swing_btn.modulate = Color.WHITE
+			elif event.index == joy_touch_idx:
 				joy_active = false; joy_touch_idx = -1; joy_vec = Vector2.ZERO; joy_knob.position = Vector2(38, 38)
 			elif event.index == sky_touch_idx:
 				sky_touch_idx = -1
+			b_jump_btn.modulate = Color.WHITE; b_hit_btn.modulate = Color.WHITE; b_web_btn.modulate = Color.WHITE
 	elif event is InputEventScreenDrag:
 		if event.index == joy_touch_idx: _update_joy(event.position)
 		elif event.index == sky_touch_idx: sky_touch_world = _screen_to_world(event.position)
@@ -535,8 +564,8 @@ func _trigger_melee() -> void:
 	player.attack_timer = 0.24; player.attack_cd = 0.26
 	var is_air: bool = not player.grounded
 	sound.play("kick" if is_air else "punch")
-	var hx: float = float(player.x) + float(player.facing) * 38.0
-	var hy: float = float(player.y) + (4.0 if is_air else -2.0)
+	var hx: float = float(player.x) + float(player.facing) * (42.0 if player.crouching else 38.0)
+	var hy: float = float(player.y) + (12.0 if player.crouching else (4.0 if is_air else -2.0))
 
 	# Hit Red Switch (Stage 1 Electro!)
 	for sw in world.switches:
@@ -601,7 +630,16 @@ func _release_swing(with_boost: bool) -> void:
 func _physics_process(dt: float) -> void:
 	if mode == "menu":
 		sim_time += dt
-		cam.x = 340.0 + sin(sim_time * 0.35) * 160.0
+		# Live auto-swinging Spider-Man demo on the Main Menu!
+		if not player.web_attached and float(player.y) > 430.0 and float(player.vy) > 0.0:
+			_attach_swing(float(player.x) + 210.0, 175.0, false)
+		elif player.web_attached and float(player.web_angle_deg) > 32.0 and float(player.vy) < 0.0:
+			_release_swing(false)
+		if float(player.x) > 2500.0:
+			player.x = 180.0; player.y = 380.0; player.vx = 280.0; player.vy = 0.0; player.web_attached = false
+		PhysicsCore.step_player(player, Vector2(0.75, 0.0), world.buildings, tuning, world.bounds, dt)
+		cam.x = lerpf(float(cam.x), float(player.x) + 120.0, minf(1.0, dt * 4.0))
+		cam.y = lerpf(float(cam.y), 390.0, minf(1.0, dt * 4.0))
 		return
 	if mode != "playing": return
 	if hitstop > 0.0: hitstop -= dt; return
@@ -626,20 +664,20 @@ func _physics_process(dt: float) -> void:
 		_release_swing(false)
 	swing_held_prev = swing_held
 
-	# Block closed gates (Key Door / TNT Blast Wall)
+	# Block closed gates FULL HEIGHT (y=-260 down to floor) so you cannot swing over locked doors/walls!
 	var solid_list: Array = world.buildings.duplicate()
 	for g in world.gates:
 		if not g.open:
 			var dist_g := absf(float(player.x) - (float(g.x) + float(g.w) * 0.5))
-			if dist_g < 64.0:
+			if dist_g < 64.0 and float(player.y) > float(g.y) - 24.0:
 				if g.needs == "key" and inventory.key:
 					g.open = true; sound.play("door"); _spawn_text(g.x, float(g.y) - 18, "UNLOCKED!", GOLD, 18)
 				elif g.needs == "tnt_det" and inventory.tnt and inventory.detonator:
 					g.open = true; sound.play("explode"); screen_shake = 12.0; _spawn_text(g.x, float(g.y) - 18, "BOOM!", GOLD, 22)
 				else:
-					solid_list.append({"x": g.x, "y": g.y, "w": g.w, "h": g.h, "solid": true, "is_platform": false, "is_perch": false})
+					solid_list.append({"x": g.x, "y": -260.0, "w": g.w, "h": float(g.y) + float(g.h) + 260.0, "solid": true, "is_platform": false, "is_perch": false})
 			else:
-				solid_list.append({"x": g.x, "y": g.y, "w": g.w, "h": g.h, "solid": true, "is_platform": false, "is_perch": false})
+				solid_list.append({"x": g.x, "y": -260.0, "w": g.w, "h": float(g.y) + float(g.h) + 260.0, "solid": true, "is_platform": false, "is_perch": false})
 
 	var ev := PhysicsCore.step_player(player, inp, solid_list, tuning, world.bounds, dt)
 	if float(ev.wall_run): _spawn_text(player.x, float(player.y) - 24, "WALL-RUN!", CYAN, 15)
@@ -675,22 +713,49 @@ func _step_gameplay(dt: float) -> void:
 			elif pk.kind == "detonator": inventory.detonator = true; _spawn_text(pk.x, float(pk.y) - 24, "GOT DET!", GOLD, 17)
 			elif pk.kind == "goggles": inventory.goggles = true; _spawn_text(pk.x, float(pk.y) - 24, "GOGGLES!", Color("4ade80"), 17)
 
-	# Hazards (Acid / Spikes)
+	# Track safe grounded checkpoint for instant rescue from pits/acid/spikes
+	if player.grounded and float(player.y) < 650.0:
+		var safe_now: bool = true
+		for hz in world.hazards:
+			if float(player.x) > float(hz.x) - 18.0 and float(player.x) < float(hz.x) + float(hz.w) + 18.0:
+				safe_now = false; break
+		if safe_now:
+			last_safe_pos = Vector2(float(player.x), float(player.y) - 24.0)
+
+	# Hazards (Acid / Spikes) — rescue back toward last_safe_pos instead of infinite bounce loop!
 	for hz in world.hazards:
 		if float(player.x) > float(hz.x) and float(player.x) < float(hz.x) + float(hz.w) and float(player.y) + 18.0 > float(hz.y):
 			_damage_player(1, float(hz.x))
-			player.vy = -480.0
+			if mode == "playing":
+				player.x = last_safe_pos.x; player.y = last_safe_pos.y - 30.0
+				player.vx = 0.0; player.vy = -180.0
+				_spawn_text(player.x, float(player.y) - 26, "WEB SAVE!", CYAN, 15)
 
-	# Web bolts
+	# Stage 4 Rooftops pit rescue (prevent soft-lock between tall buildings!)
+	if int(world.stage_idx) == 3 and float(player.y) > 740.0:
+		_damage_player(1, float(player.x))
+		if mode == "playing":
+			player.x = last_safe_pos.x; player.y = last_safe_pos.y - 40.0
+			player.vx = 0.0; player.vy = -220.0
+			_spawn_text(player.x, float(player.y) - 26, "WEB SAVE!", CYAN, 15)
+
+	# Web bolts (also flips Electro's red switch from range!)
 	for i in range(web_bolts.size() - 1, -1, -1):
 		var wb: Dictionary = web_bolts[i]
 		wb.x = float(wb.x) + float(wb.vx) * dt; wb.life = float(wb.life) - dt
 		var hit: bool = false
-		for e in world.enemies:
-			if e.alive and Vector2(float(wb.x) - float(e.x), float(wb.y) - float(e.y)).length() < 32.0:
-				e.webbed = 3.0; e.hp -= 1; sound.play("hit")
-				if e.hp <= 0: e.alive = false; _add_score(150); _spawn_text(e.x, float(e.y) - 20, "KO!", CYAN, 16)
+		for sw in world.switches:
+			if not sw.hit and Vector2(float(wb.x) - float(sw.x), float(wb.y) - float(sw.y)).length() < 34.0:
+				sw.hit = true; sound.play("switch")
+				if not world.boss.is_empty(): world.boss.shielded = false
+				_spawn_text(sw.x, float(sw.y) - 34, "SHIELD OFF!", GOLD, 18)
 				hit = true; break
+		if not hit:
+			for e in world.enemies:
+				if e.alive and Vector2(float(wb.x) - float(e.x), float(wb.y) - float(e.y)).length() < 32.0:
+					e.webbed = 3.0; e.hp -= 1; sound.play("hit")
+					if e.hp <= 0: e.alive = false; _add_score(150); _spawn_text(e.x, float(e.y) - 20, "KO!", CYAN, 16)
+					hit = true; break
 		if not hit and not world.boss.is_empty() and not world.boss.defeated:
 			var b: Dictionary = world.boss
 			if Vector2(float(wb.x) - float(b.x), float(wb.y) - float(b.y)).length() < 42.0:
@@ -741,15 +806,22 @@ func _step_gameplay(dt: float) -> void:
 		if boss.active:
 			_step_boss(boss, dt)
 
-	# Enemy Projectiles (including Hobgoblin arcing Pumpkin Bombs!)
+	# Enemy Projectiles (now collide cleanly with floors/walls + Hobgoblin arcing Pumpkin Bombs!)
 	for i in range(enemy_shots.size() - 1, -1, -1):
 		var es: Dictionary = enemy_shots[i]
 		es.x = float(es.x) + float(es.vx) * dt
 		es.y = float(es.y) + float(es.vy) * dt
+		var hit_wall: bool = false
 		if es.get("kind", "") == "pumpkin":
 			es.vy = float(es.vy) + 460.0 * dt
 			if float(es.y) > float(world.floor_y) - 8.0:
 				sound.play("explode"); _spawn_ring(es.x, es.y, Color("f97316"), 38.0); enemy_shots.remove_at(i); continue
+		else:
+			for bld in world.buildings:
+				if not bld.is_platform and float(es.x) > float(bld.x) and float(es.x) < float(bld.x) + float(bld.w) and float(es.y) > float(bld.y) and float(es.y) < float(bld.y) + float(bld.h):
+					hit_wall = true; break
+		if hit_wall:
+			enemy_shots.remove_at(i); continue
 		es.life = float(es.life) - dt
 		var dp := Vector2(float(es.x) - float(player.x), float(es.y) - float(player.y)).length()
 		if dp < 120.0 and dp > 35.0 and float(player.sense_timer) <= 0.0:
@@ -789,9 +861,9 @@ func _step_boss(b: Dictionary, dt: float) -> void:
 			enemy_shots.append({"x": b.x, "y": b.y, "vx": dir.x * 330.0, "vy": dir.y * 330.0, "r": 8.0, "color": Color("c026d3"), "life": 2.4})
 			sound.play("zap")
 	elif k == "vulture":
-		# Parabolic dive swoops across the rooftop!
+		# TRUE classic parabolic dive swoops: LOW in center (Jump-Kick zone!), HIGH at edges!
 		b.x = cx + sin(float(b.phase) * 1.1) * 290.0
-		b.y = 330.0 + pow(sin(float(b.phase) * 1.1), 2.0) * 170.0
+		b.y = 505.0 - pow(sin(float(b.phase) * 1.1), 2.0) * 215.0
 	elif k == "hobgoblin":
 		b.x = cx + sin(float(b.phase) * 0.95) * 270.0
 		b.y = 340.0 + sin(float(b.phase) * 2.0) * 38.0
@@ -830,8 +902,13 @@ func _hit_boss(dmg: int, label: String) -> void:
 	if b.defeated: return
 	if b.kind == "mysterio" and int(b.clones_left) > 0:
 		b.clones_left = int(b.clones_left) - 1
-		b.hurt_timer = 0.2; sound.play("explode"); _spawn_ring(b.x, b.y, Color("d946ef"), 38.0)
-		_spawn_text(b.x, float(b.y) - 44, "ILLUSION!", GOLD, 18)
+		b.hurt_timer = 0.2; sound.play("explode"); _spawn_ring(b.x, b.y, Color("d946ef"), 42.0)
+		_spawn_text(b.x, float(b.y) - 44, "POOF! ILLUSION!", GOLD, 18)
+		# Teleport Mysterio to opposite side of arena!
+		var mid_x: float = (float(b.arena_min) + float(b.arena_max)) * 0.5
+		b.x = (float(b.arena_max) - 90.0) if float(b.x) < mid_x else (float(b.arena_min) + 90.0)
+		b.phase = float(b.phase) + PI
+		_spawn_ring(b.x, b.y, Color("22c55e"), 32.0)
 		return
 	b.hp = maxi(0, int(b.hp) - dmg); b.hurt_timer = 0.18
 	hitstop = 0.045; screen_shake = 10.0; sound.play("hit")

@@ -180,13 +180,20 @@ jobs:
       - name: Publish GitHub Release with APK & AAB
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.1-sinister6-landscape-b${{ github.run_number }}
-          name: "Spider-Man: Return of the Sinister Six v2.0.1 (Landscape Locked • ARM64)"
+          tag_name: v2.1.0-sinister6-qa-b${{ github.run_number }}
+          name: "Spider-Man: Return of the Sinister Six v2.1.0 (9 QA Bugs Fixed • Landscape ARM64)"
           body: |
-            **Godot 4.8-stable** — **PERMANENTLY LOCKED LANDSCAPE (`SCREEN_LANDSCAPE = 0`)**!
-            - Verified in compiled `AndroidManifest.xml` via `aapt2 dump xmltree`!
-            - Verified with **automated Godot 4.8 playtest across all 6 stages, real 120 Hz pendulum swings, key items, doors, switches, Mysterio clones, Doc Ock 4-tentacle IK boss & Jail ending**!
-            - **ARM64 (`arm64-v8a`)**, **Android 12 (API 31) → Android 17 (API ${{ env.BEST_SDK }})**.
+            **Godot 4.8-stable** — **9 Real Gameplay & Touch Bugs Fixed + Expanded Automated Playtest!**
+            1. Full-height locked gates (can't swing over Stage 1 Key Door or Stage 2 TNT Wall!)
+            2. Multi-touch finger-indexed round buttons (`SWING`/`JUMP`/`KICK`/`WEB`) — **zero stuck buttons on Android!**
+            3. Stage 4 rooftop pit Web-Save (no soft-lock between skyscrapers!)
+            4. Stage 2 & 5 acid/spike Web-Save back to `last_safe_pos` (no infinite bounce loop!)
+            5. Electro Red Switch moved onto catwalk in front of Electro + **WEB shots** flip it from range!
+            6. **Vulture** fixed to true low-center parabolic dive swoop (counter with Jump-Kick!)
+            7. **Mysterio** teleports across arena when shattering illusion clones (`POOF!`)
+            8. Full energy square restore on restart + live **auto-swinging Spider-Man** menu demo!
+            9. **Crouch-sweep kick** hitbox + enemy projectiles vanish cleanly on solid walls!
+            - Permanently locked Landscape (`screenOrientation=0`), **ARM64 (`arm64-v8a`)**, **Android 12–17 (API 31–37)**.
           files: |
             build/SpiderManSkyline-arm64.apk
             build/SpiderManSkyline-arm64.aab

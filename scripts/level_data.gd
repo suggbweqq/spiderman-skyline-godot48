@@ -110,7 +110,7 @@ static func build_stage(idx: int) -> Dictionary:
 			_pickup("key", 2590, floor_y - 24, "KEY"),
 		]
 		gates = [{"x": 2720.0, "y": 430.0, "w": 36.0, "h": 190.0, "needs": "key", "open": false, "kind": "door"}]
-		switches = [{"x": 3560.0, "y": floor_y - 28.0, "hit": false, "label": "SWITCH"}]
+		switches = [{"x": 3100.0, "y": 422.0, "hit": false, "label": "SWITCH"}]
 		boss = _boss_base("electro", 3340.0, 490.0, 60, 2820.0, 3610.0, floor_y)
 		world_max_x = 3680.0
 		boss_trigger_x = 2780.0
