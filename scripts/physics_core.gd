@@ -419,10 +419,10 @@ static func step_player(player: Dictionary, input: Vector2, buildings: Array, tu
 			var vt_ms := Vector2(vtx, vty).length() / PX_PER_M
 			var L_ms := maxf(0.5, L / PX_PER_M)
 
-			# Exact Newton pendulum tension: T = m * (v_t^2 / L + g * cos(theta)) + elastic stretch
+			# Exact Newton pendulum tension: T = m * (v_t^2 / L + g * cos(theta)) + damped elastic stretch
 			var cent_t := PLAYER_MASS * (vt_ms * vt_ms / L_ms + g_ms * maxf(-0.5, cos_theta))
-			var elas_t := stretch * (420.0 / maxf(0.08, float(tuning.web_elasticity) + 0.1))
-			player.web_tension_n = maxf(0.0, cent_t + elas_t)
+			var elas_t := minf(2600.0, stretch * (110.0 / maxf(0.15, float(tuning.web_elasticity) + 0.25)))
+			player.web_tension_n = clampf(cent_t + elas_t, 0.0, 6200.0)
 
 			var stiff := 1.0 - minf(0.88, float(tuning.web_elasticity) * 1.4)
 			var correct := stretch * maxf(0.28, stiff)

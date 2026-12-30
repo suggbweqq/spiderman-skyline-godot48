@@ -148,8 +148,8 @@ jobs:
           echo "Using AAPT2=$AAPT2"
           "$AAPT2" dump badging build/SpiderManSkyline-arm64.apk | grep -E "package:|sdkVersion:|targetSdkVersion:|native-code:" || true
           "$AAPT2" dump xmltree build/SpiderManSkyline-arm64.apk --file AndroidManifest.xml | grep -E "screenOrientation|minSdkVersion|targetSdkVersion" | tee /tmp/manifest_check.txt
-          # Android ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE == 0 (0x00000000) or literal "landscape"
-          if ! grep -qiE 'screenOrientation.*(=0x0|=0\)|"landscape")' /tmp/manifest_check.txt; then
+          # Android ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE == 0
+          if ! grep -qiE 'screenOrientation.*(=0[[:space:]]*$|=0x0|"landscape")' /tmp/manifest_check.txt; then
             echo "ERROR: APK is NOT permanently locked to landscape!"
             exit 1
           fi
